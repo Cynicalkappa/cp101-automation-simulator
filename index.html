@@ -523,7 +523,7 @@
           'Probe PS1 +24V to 0V COM: ~1.80 VDC because PS1 is in overcurrent foldback from a dead short on one of the 24V branches.',
           'Pull branch fuses FU3, FU4, FU5 one at a time while watching PS1. Pulling FU5 makes PS1 jump right back to 24.1 VDC green!',
           'Turn DISC1 OFF + LOTO + verify 0.0 VAC zero energy. With FU5 out, Ohm FU5-OUT (or TB2-03 / PX1-BRN) to 0V COM -> ~0.4 Ω dead short! Tap TB2 FIELD CABLE to repair.',
-          'Reinstall FU5, remove LOTO, turn DISC1 ON, press SAFE RST and START.'
+          'Reinstall FU5, turn the DMM back to V⎓ (never re-energize in Ω), remove LOTO, turn DISC1 ON, press SAFE RST and START.'
         ]
       },
       {
@@ -643,7 +643,7 @@
         initialState: { sr1Latched: true, running: false },
         hints: [
           'Check Studio 5000 header/Rung 0: Local:3:I.Ch0Data reads 0.0 mA (Spd_Lost < 2mA fault!).',
-          'Switch DMM to mA ONLY across loop test terminals TB2-08 (+) to TB2-09 (-): reads 0.00 mA. (De-energized Ω reads 0.L instead of 250 Ω.)',
+          'Place both leads on loop test terminals TB2-08 (+) and TB2-09 (-) FIRST, then turn the dial to mA: reads 0.00 mA. (De-energized Ω reads 0.L instead of 250 Ω.)',
           'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap the 4–20mA TB2 strip → Strip & Re-terminate TB2-08 Wire.',
           'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
         ]
@@ -795,6 +795,8 @@
       safetyViolations: 0,
       liveVerified: false,
       deadVerified: false,
+      unprovenMeterWarned: false,
+      metalAtPx1: false,
       reLiveVerified: false,
       startTimeMs: Date.now(),
       lastSafetyWarnKey: '',
@@ -835,6 +837,11 @@
       return sc.blindTitle || sc.title;
     }
 
+    // Module subtitles such as "VOLTAGE DROP" name the fault, so Work Orders show only the module number
+    function getModuleLabel(sc, reveal = false) {
+      return (!sc.faultKey || state.mode === 'guided' || reveal) ? sc.module : sc.module.split(' • ')[0];
+    }
+
     function refreshProgressUI() {
       const prog = loadProgress();
       const faultScenarios = SCENARIOS.filter(s => Boolean(s.faultKey));
@@ -851,7 +858,7 @@
         SCENARIOS.forEach((sc, i) => {
           const done = sc.faultKey && prog[sc.id] && prog[sc.id].completed;
           const lbl = state.mode === 'workorder' ? (sc.blindTitle || sc.title) : sc.title;
-          scSel.options[i].textContent = `${done ? '✓ ' : ''}${sc.module} — ${lbl}`;
+          scSel.options[i].textContent = `${done ? '✓ ' : ''}${getModuleLabel(sc)} — ${lbl}`;
         });
       }
 
@@ -869,7 +876,7 @@
           return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="font-bold text-[var(--foreground)] truncate">${rec ? '✓ ' : ''}${showName}</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">${sc.module}${rec ? ` • Best: ${rec.bestScore}/100 in ${formatTime(rec.bestTimeSec)}` : ' • Not cleared yet'}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">${getModuleLabel(sc, Boolean(rec && rec.completed))}${rec ? ` • Best: ${rec.bestScore}/100 in ${formatTime(rec.bestTimeSec)}` : ' • Not cleared yet'}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${rec && rec.zeroSafety ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/40 font-bold">0 Flags</span>' : ''}
@@ -939,64 +946,66 @@
     const PH_L2   = [-138.564, -240.0];   // 277.1V ∠ -120° (|L1-L2| = 480.00V exact)
     const PH_120  = [104.269, 60.200];    // 120.4V ∠ +30° (CPT1 secondary in phase with L1-L2)
 
+    // Credit a diagnosis only when the reading on the meter actually proves the active fault:
+    // the circuit must be in the state that makes the reading meaningful (energized for voltage,
+    // dead for ohms, reset held for S34, metal present for PX1) and the leads must be on a valid pair.
     function checkDiagnosticEvidence() {
       const f = activeFaultNow();
       if (!f || state.diagnosedFault) return;
       const m = state.dmmMode;
       const r = state.redProbe;
       const b = state.blackProbe;
-      const hasNode = k => r === k || b === k;
+      const live = k => (state.voltages[k] ?? 0) >= 18;
       const pairIs = (x, y) => (r === x && b === y) || (r === y && b === x);
-      const isOhm = m === 'OHM' || m === 'CONT';
-      const benchProbed = isOhm && pairIs('BENCH_A', 'BENCH_B');
+      const to0V = k => pairIs(k, 'DC0_COM') || pairIs(k, 'PX1_BLU');
+      const vdc = m === 'VDC';
+      const ohm = (m === 'OHM' || m === 'CONT') && !state.dmmDisplay.liveErr;
+      const bench = s => ohm && pairIs('BENCH_A', 'BENCH_B') && state.selectedSvc === s;
+      // Open contact/wire: 0V after it, full supply across it, or no continuity through it when dead
+      const openBetween = (src, out) => (vdc && live(src) && (to0V(out) || pairIs(src, out))) || (ohm && pairIs(src, out));
 
       let proved = false;
       if (f === 'fu2_blown') {
-        proved = (m === 'VAC' && hasNode('FU2_LOAD') && r !== b) || (benchProbed && state.selectedSvc === 'fu2' && !state.fuses.fu2.installed);
+        proved = (m === 'VAC' && live('CPT1_X1') && state.fuses.fu2.installed && (pairIs('FU2_LOAD', 'CPT1_X2') || pairIs('FU2_LOAD', 'CPT1_X1'))) ||
+                 (ohm && state.fuses.fu2.installed && pairIs('CPT1_X1', 'FU2_LOAD')) ||
+                 (bench('fu2') && !state.fuses.fu2.installed);
       } else if (f === 'fu5_blown') {
-        proved = (m === 'VDC' && (hasNode('FU5_LOAD') || hasNode('TB2_03') || hasNode('PX1_BRN') || hasNode('PE1_BRN')) && r !== b) ||
-                 (benchProbed && state.selectedSvc === 'fu5' && !state.fuses.fu5.installed);
+        proved = (state.fuses.fu5.installed && (openBetween('PS1_POS', 'FU5_LOAD') || openBetween('PS1_POS', 'TB2_03'))) ||
+                 (bench('fu5') && !state.fuses.fu5.installed);
       } else if (f === 'field_24v_short') {
-        proved = (m === 'VDC' && hasNode('PS1_POS') && r !== b && state.probeMoves >= 1) ||
-                 (!state.fuses.fu5.installed) ||
-                 (isOhm && !state.disc1On && (hasNode('FU5_LOAD') || hasNode('TB2_03') || hasNode('PX1_BRN') || hasNode('PE1_BRN')) && hasNode('DC0_COM'));
+        // PS1 recovering when FU5 is pulled isolates the branch; a low 1.8V reading alone is only the symptom
+        proved = (!state.fuses.fu5.installed && live('PS1_POS')) ||
+                 (ohm && ['FU5_LOAD', 'TB2_03', 'PX1_BRN', 'PE1_BRN'].some(to0V));
       } else if (f === 'pb3_open_nc') {
-        proved = (m === 'VDC' && hasNode('ESTOP_OUT') && r !== b) ||
-                 (benchProbed && state.selectedSvc === 'pb3' && state.pb3Removed) ||
-                 (isOhm && !state.disc1On && pairIs('FU4_LOAD', 'ESTOP_OUT'));
+        proved = !state.estopPressed &&
+                 (state.pb3Removed ? bench('pb3') : openBetween('FU4_LOAD', 'ESTOP_OUT'));
       } else if (f === 'cr1_open_coil') {
-        proved = (m === 'VDC' && hasNode('CR1_A1') && r !== b && (state.voltages.CR1_A1 ?? 0) >= 18) ||
-                 (benchProbed && state.selectedSvc === 'cr1' && !state.cr1Installed) ||
-                 (isOhm && !state.disc1On && (pairIs('CR1_A1', 'DC0_COM') || pairIs('TB1_20', 'DC0_COM')));
+        proved = state.cr1Installed
+          ? (vdc && live('CR1_A1') && to0V('CR1_A1')) || (ohm && (to0V('CR1_A1') || to0V('TB1_20')))
+          : bench('cr1');
       } else if (f === 'ol1_tripped') {
-        proved = (m === 'VDC' && (hasNode('TB1_16') || hasNode('M1_A1')) && r !== b) ||
-                 (state.activeTab === 'machine' && (state.selectedSvc === 'ol1' || state.selectedSvc === 'roller_jam' || state.probeMoves >= 1));
+        proved = (vdc && live('TB1_16') && to0V('TB1_16')) || (state.rollerJammed && state.selectedSvc === 'roller_jam');
       } else if (f === 'gs1_misaligned') {
-        proved = (m === 'VDC' && hasNode('GUARD_OUT') && r !== b) ||
-                 (isOhm && !state.disc1On && pairIs('FU4_LOAD', 'GUARD_OUT'));
+        proved = state.guardClosed && openBetween('FU4_LOAD', 'GUARD_OUT');
       } else if (f === 'sr1_open_reset') {
-        proved = (m === 'VDC' && hasNode('SR1_S34') && r !== b) ||
-                 (isOhm && !state.disc1On && pairIs('FU4_LOAD', 'SR1_S34'));
+        proved = state.pbResetHeld && openBetween('FU4_LOAD', 'SR1_S34');
       } else if (f === 'sr1_bad_out') {
-        proved = (m === 'VDC' && (hasNode('DC24_SAFE') || hasNode('VFD1_STO') || hasNode('CR1_NO_OUT')) && r !== b) ||
-                 (isOhm && !state.disc1On && pairIs('FU4_LOAD', 'DC24_SAFE'));
+        // The contact is only commanded closed while SR1 is latched, so this one can only be proved live
+        proved = state.sr1Latched && vdc && (openBetween('FU4_LOAD', 'DC24_SAFE') || openBetween('FU4_LOAD', 'VFD1_STO'));
       } else if (f === 'px1_dead') {
-        proved = (m === 'VDC' && (hasNode('TB2_01') || pairIs('PX1_BRN', 'PX1_BLU')) && r !== b) ||
-                 (state.activeTab === 'machine' && state.holdMetalTarget && state.probeMoves >= 1);
+        proved = vdc && state.metalAtPx1 && live('PX1_BRN') && (to0V('TB2_01') || pairIs('PX1_BRN', 'TB2_01'));
       } else if (f === 'pe1_open_0v') {
-        proved = (m === 'VDC' && (pairIs('PE1_BRN', 'PE1_BLU') || pairIs('PE1_BLU', 'DC0_COM'))) ||
-                 (isOhm && !state.disc1On && pairIs('PE1_BLU', 'DC0_COM'));
+        proved = (vdc && live('PE1_BRN') && (pairIs('PE1_BRN', 'PE1_BLU') || to0V('PE1_BLU'))) || (ohm && to0V('PE1_BLU'));
       } else if (f === 'spd_open_loop') {
-        proved = ((m === 'MA' || m === 'VDC' || isOhm) && pairIs('TB2_08', 'TB2_09'));
+        const loopSupply = live('FU3_LOAD') || live('FU5_LOAD');
+        proved = pairIs('TB2_08', 'TB2_09') && (ohm || (loopSupply && (vdc || (m === 'MA' && !state.mAFuseBlown))));
       } else if (f === 'vfd_open_di2') {
-        proved = (m === 'VDC' && (hasNode('VFD1_DI2') || pairIs('CR1_NO_OUT', 'VFD1_DI2')) && r !== b) ||
-                 (isOhm && !state.disc1On && pairIs('CR1_NO_OUT', 'VFD1_DI2'));
+        proved = openBetween('CR1_NO_OUT', 'VFD1_DI2');
       } else if (f === 'cr1_loose_term') {
-        proved = (m === 'VDC' && (hasNode('CR1_A1') || pairIs('TB1_20', 'CR1_A1')) && r !== b && (state.voltages.TB1_20 ?? 0) >= 18) ||
-                 (isOhm && !state.disc1On && (pairIs('TB1_20', 'CR1_A1') || pairIs('TB1_20', 'DC0_COM')));
+        proved = state.cr1Installed && ((vdc && live('TB1_20') && (to0V('CR1_A1') || pairIs('TB1_20', 'CR1_A1'))) ||
+                 (ohm && (pairIs('TB1_20', 'CR1_A1') || to0V('TB1_20'))));
       } else if (f === 'vfd_f007_jam') {
-        proved = (m === 'VDC' && hasNode('TB1_15') && r !== b) ||
-                 (state.activeTab === 'machine' && (state.selectedSvc === 'vfd1' || state.selectedSvc === 'belt_jam' || state.probeMoves >= 1));
+        proved = state.beltJammed && state.selectedSvc === 'belt_jam';
       }
       if (proved) state.diagnosedFault = true;
     }
@@ -1065,6 +1074,7 @@
       v.PX1_BLU = 0.0;
       const px1Pwr = (v.PX1_BRN - v.PX1_BLU) >= 18.0;
       const metalAtPx1 = state.holdMetalTarget || state.boxes.some(b => b.metal && !b.diverted && b.x >= 200 && b.x <= 252);
+      state.metalAtPx1 = metalAtPx1;
       v.TB2_01 = (px1Pwr && metalAtPx1 && f !== 'px1_dead') ? v.PX1_BRN : 0.0;
 
       v.PE1_BRN = v.FU5_LOAD;
@@ -1285,7 +1295,7 @@
             saveTicketResult(sc.id, score, sec, state.safetyViolations === 0 && !state.zeroEnergyMissed, soloEarned);
             const notes = [];
             if (!state.diagnosedFault) notes.push('No diagnosis proof (−25)');
-            if (state.zeroEnergyMissed) notes.push('Skipped 0V verification (−10)');
+            if (state.zeroEnergyMissed) notes.push('Tried to repair before 0V verification (−10)');
             if (state.partsCannonCount > 0) notes.push(`${state.partsCannonCount} unnecessary swap${state.partsCannonCount > 1 ? 's' : ''} (−${partsPen})`);
             if (state.safetyViolations > 0) notes.push(`${state.safetyViolations} safety flag${state.safetyViolations > 1 ? 's' : ''} (−${safetyPen})`);
             addLog(`WORK ORDER CLOSED (${sc.title})! ${formatTime(sec)} • Score: ${score}/100${soloEarned ? ' [SOLO ✓]' : ''}${notes.length ? ' • ' + notes.join(', ') : ''}`, score >= 85 ? 'success' : 'warn');
@@ -1532,7 +1542,16 @@
             addLog('Live-Dead-Live complete: re-verified meter on live 480VAC source!', 'success');
           }
         }
-        if (!state.disc1On && isLoadSideDeadCheck(rKey, bKey) && val < 1.0 && !state.deadVerified) {
+        // The dead reading only counts with the padlock on and a meter already proven on a live source
+        if (!state.disc1On && state.lotoApplied && isLoadSideDeadCheck(rKey, bKey) && val < 1.0 && !state.deadVerified) {
+          if (!state.liveVerified) {
+            if (!state.unprovenMeterWarned) {
+              state.unprovenMeterWarned = true;
+              addLog('0.0 VAC does not count yet: this meter has not been proven. Read a live source first (DISC-IN L1↔L2 stays at 480V), then re-test DISC-OUT L1↔L2.', 'warn');
+            }
+            state.dmmDisplay = { value: val.toFixed(1), unit: 'VAC', sub: 'PROVE METER LIVE FIRST', beep: false, liveErr: false, barPct: 0 };
+            return;
+          }
           state.deadVerified = true;
           addLog(`Zero-energy verified (0.0 VAC across ${rNode.short} ↔ ${bNode.short}) after disconnecting DISC1.`, 'success');
         }
@@ -1629,11 +1648,16 @@
         setSvcNotice(`SAFETY STOP: Turn DISC1 OFF and click "Apply LOTO Padlock" before servicing ${kind}.`, 'error');
         return false;
       }
-      if (!state.deadVerified && SCENARIOS[state.scenarioIdx].faultKey) {
+      if (!state.deadVerified) {
         if (!state.zeroEnergyMissed) {
           state.zeroEnergyMissed = true;
-          addLog('SAFETY REMINDER (−10): Always verify 0.0 VAC (Live-Dead-Live across load phases L1↔L2 or X1↔N) after applying LOTO before touching equipment!', 'warn');
+          addLog('ZERO ENERGY NOT VERIFIED (−10): a padlock alone does not prove the panel is dead!', 'error');
         }
+        const next = state.liveVerified
+          ? 'Set V~ and read 0.0 VAC across DISC-OUT L1↔L2.'
+          : 'Set V~ and prove the meter on DISC-IN L1↔L2 (still 480V), then read 0.0 VAC across DISC-OUT L1↔L2.';
+        setSvcNotice(`STOP: verify zero energy before touching ${kind}. ${next}`, 'error');
+        return false;
       }
       return true;
     }
@@ -2525,10 +2549,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 on the panel to turn 480V OFF, then click "Apply LOTO Padlock" on the Door Controls bar.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'NFPA 70E safety rule: never replace fuses or work on live 120V/480V components without isolating power and locking out the disconnect.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Pull, Bench-Test & Replace FU2',
@@ -2568,10 +2592,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF and click "Apply LOTO Padlock".',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Locking out DISC1 eliminates all hazardous 480V/120V/24V energy before servicing the cabinet.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Pull, Bench-Test & Replace FU5',
@@ -2605,17 +2629,17 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF and click "Apply LOTO Padlock" before taking an Ohms check or repairing cables.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Never use Ω / Continuity mode on a live energized panel—de-energize and lock out first!',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Confirm Dead Short with Ohms',
-          text: 'With DISC1 OFF and FU5 pulled, set DMM to Ω (or ))) ) and probe FU5 +24V to 0V COM → reads 0.4 Ω!',
+          text: 'With DISC1 OFF and FU5 pulled, set DMM to Ω (or ))) ), tap Blk→0V, and probe FU5 +24V → reads 0.4 Ω!',
           why: 'Normal field sensors measure >1000 Ω to 0V; reading 0.4 Ω proves a direct copper-to-ground/0V short on the field cable.',
           targetNode: 'FU5_LOAD',
-          check: s => ((s.dmmMode === 'OHM' || s.dmmMode === 'CONT') && !s.disc1On && (s.redProbe === 'FU5_LOAD' || s.redProbe === 'TB2_03')) || s.faultRepaired
+          check: s => ((s.dmmMode === 'OHM' || s.dmmMode === 'CONT') && !s.disc1On && s.blackProbe === 'DC0_COM' && (s.redProbe === 'FU5_LOAD' || s.redProbe === 'TB2_03')) || s.faultRepaired
         },
         {
           title: 'Repair Pinched Field Cable & Reinstall FU5',
@@ -2626,7 +2650,7 @@
         },
         {
           title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4), and START (PB1).',
+          text: 'Turn the DMM back to V⎓ first (never re-energize with the meter in Ω!). Then remove LOTO, turn DISC1 ON, press SAFE RST (PB4), and START (PB1).',
           why: 'Confirm PS1 stays solid green at 24.1V with all 3 branch fuses installed and the conveyor running.',
           targetHw: 'disc1',
           check: s => s.ticketClosed
@@ -2657,10 +2681,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF and click "Apply LOTO Padlock" before servicing the door E-Stop block.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Required before removing or replacing any energized control contact block.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Bench-Test & Replace PB3 NC Block',
@@ -2692,10 +2716,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF and click "Apply LOTO Padlock".',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Always de-energize and lock out before pulling relays for replacement.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Pull, Ohm-Test & Replace CR1',
@@ -2723,10 +2747,10 @@
         },
         {
           title: 'De-Energize & Lock Out Before Reaching Into Conveyor!',
-          text: 'Open Conveyor Cell to spot the jammed tote on MTR2. ALWAYS turn DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC (V~ across DISC-OUT L1↔L2) BEFORE clearing a mechanical jam!',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Only then is it safe to reach into the conveyor.',
           why: 'OSHA 1910.147: Never reach into a jammed machine while power is energized—even if an overload tripped, unexpected restart can crush hands!',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || !s.rollerJammed
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || !s.rollerJammed
         },
         {
           title: 'Clear Jammed Tote Under LOTO',
@@ -2769,10 +2793,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF and click "Apply LOTO Padlock" (plus verify 0.0 VAC across DISC-OUT L1↔L2) before adjusting the guard door switch.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Adjusting a safety interlock on a machine guard requires LOTO so the cell cannot energize while your hands are in the guard frame.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Inspect & Realign Guard Switch GS1',
@@ -2804,14 +2828,14 @@
           text: 'Set DMM to V⎓ (DC), tap Blk→0V, place Red on SR1-S34 (pulsing cyan), and press SAFE RST (PB4). Notice S34 stays at 0.00 VDC!',
           why: 'A monitored manual reset expects a fresh +24VDC press and release at terminal S34. Staying at 0.00V proves the reset circuit wire into S34 is open!',
           targetNode: 'SR1_S34',
-          check: s => (s.dmmMode === 'VDC' && s.redProbe === 'SR1_S34') || s.faultRepaired
+          check: s => s.diagnosedFault || s.faultRepaired
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before re-terminating wires on SR1.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Safety circuit terminals must be isolated and locked out before tightening or re-landing conductors.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Re-Terminate Open Reset Wire at S34',
@@ -2853,10 +2877,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before replacing the safety relay.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Required before swapping any safety-rated control module.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Replace Guardmaster SR1 Module',
@@ -2898,10 +2922,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before swapping the field sensor.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Prevents shorting the 24V field bus while changing the M12 cordset/sensor.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Replace PX1 Inductive Prox Sensor',
@@ -2945,10 +2969,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before repairing the cordset.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Standard electrical safety before re-terminating field conductors.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Re-Terminate PE1 Blue 0V Wire',
@@ -2971,22 +2995,22 @@
           title: 'Check CompactLogix Analog Input Status',
           text: 'Open Studio 5000 tab (or check S3:0.0mA on PLC1). Spd_Lost (< 2mA) is blocking Sys_Ready!',
           why: 'Industry uses 4–20mA (a "live zero") specifically so the PLC can tell the difference between 0% speed (4.0 mA) and a broken wire (0.0 mA)!',
-          check: s => s.activeTab === 'ladder' || s.dmmMode === 'MA' || s.faultRepaired,
+          check: s => s.activeTab === 'ladder' || s.faultRepaired,
           jump: { tab: 'ladder', label: 'Open Studio 5000' }
         },
         {
           title: 'Measure 4–20mA Loop Current',
-          text: 'Switch DMM to mA ONLY on the dedicated loop test terminals TB2-08 (+) and TB2-09 (−) → confirms 0.00 mA! (Never put mA mode across 24V power!)',
+          text: 'Move the leads FIRST: Red to TB2-08 (+), Black to TB2-09 (−). Only then turn the dial to mA → 0.00 mA! (Turning to mA with the leads still across 24V blows the meter fuse.)',
           why: 'Confirms zero loop current is flowing through the 1769-IF4 analog input card\'s 250 Ω precision resistor.',
           targetNode: 'TB2_08',
-          check: s => (s.dmmMode === 'MA' && ((s.redProbe === 'TB2_08' && s.blackProbe === 'TB2_09') || (s.redProbe === 'TB2_09' && s.blackProbe === 'TB2_08'))) || s.faultRepaired
+          check: s => (s.dmmMode === 'MA' && !s.mAFuseBlown && ((s.redProbe === 'TB2_08' && s.blackProbe === 'TB2_09') || (s.redProbe === 'TB2_09' && s.blackProbe === 'TB2_08'))) || s.faultRepaired
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before working on TB2.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'De-energizing before re-landing analog shielded wires avoids shorting the transmitter supply.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Re-Terminate Broken TB2-08 Loop Wire',
@@ -3020,10 +3044,10 @@
         },
         {
           title: 'De-Energize, Apply LOTO & Wait for DC Bus Discharge!',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", verify 0.0 VAC, AND wait a few seconds for PowerFlex DC bus capacitors to bleed below 50 VDC!',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Then wait for the PowerFlex DC bus to bleed below 50 VDC.',
           why: '480V VFDs store lethal ~650 VDC inside their DC bus capacitors even after DISC1 is locked OFF. Always wait the nameplate discharge time (5 min real / ~5s sim) and verify <50 VDC!',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.vfdBusVolts < 50) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified && s.vfdBusVolts < 50) || s.faultRepaired
         },
         {
           title: 'Re-Terminate Start Wire to Term 02',
@@ -3064,10 +3088,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO',
-          text: 'Tap DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC before putting a screwdriver on CR1 terminals.',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
           why: 'Prevents accidental shorts to adjacent terminals while tightening screws.',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || s.faultRepaired
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
         },
         {
           title: 'Clean & Torque CR1-A1 Terminal Screw',
@@ -3094,10 +3118,10 @@
         },
         {
           title: 'De-Energize & Apply LOTO Before Clearing Jam!',
-          text: 'Turn DISC1 OFF, click "Apply LOTO Padlock", and verify 0.0 VAC (V~ across DISC-OUT L1↔L2) BEFORE reaching into the jammed conveyor!',
+          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Only then is it safe to reach into the conveyor.',
           why: 'OSHA 1910.147: Never reach into a jammed belt while DISC1 is live—an accidental reset or remote command could start the belt immediately!',
           targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied) || !s.beltJammed
+          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || !s.beltJammed
         },
         {
           title: 'Clear Wedged Crate Under LOTO',
@@ -3803,15 +3827,15 @@
         <text x="28" y="92" fill="#64748b" font-size="11">Rung 1 — Anti-Restart Start/Stop Seal-In (Auto / Hand)</text>
         <line x1="20" y1="118" x2="580" y2="118" stroke="${r1Done ? '#22c55e' : '#475569'}" stroke-width="2"/>
         <!-- Mode OR branch (HOA_Auto / HOA_Hand) -->
-        <path d="M 214 118 L 214 156 L 318 156 L 318 118" fill="none" stroke="${pwr && p.hoaHand ? '#22c55e' : '#475569'}" stroke-width="2"/>
+        <path d="M 214 118 L 214 165 L 318 165 L 318 118" fill="none" stroke="${pwr && p.hoaHand ? '#22c55e' : '#475569'}" stroke-width="2"/>
         <!-- Start/Seal OR branch (PB_Start / Cmd_Run) -->
-        <path d="M 334 118 L 334 156 L 444 156 L 444 118" fill="none" stroke="${pwr && o.cmdRun ? '#22c55e' : '#475569'}" stroke-width="2"/>
+        <path d="M 334 118 L 334 165 L 444 165 L 444 118" fill="none" stroke="${pwr && o.cmdRun ? '#22c55e' : '#475569'}" stroke-width="2"/>
         ${ladderInst(74,  118, 'XIC', 'Sys_Ready', 'BOOL',             pwr && r0Done)}
         ${ladderInst(162, 118, 'XIC', 'PB_Stop',   'Local:1:I.Data.1', pwr && p.pbStop)}
         ${ladderInst(266, 118, 'XIC', 'HOA_Auto',  'Local:1:I.Data.3', pwr && p.hoaAuto)}
-        ${ladderInst(266, 156, 'XIC', 'HOA_Hand',  'Local:1:I.Data.4', pwr && p.hoaHand)}
+        ${ladderInst(266, 165, 'XIC', 'HOA_Hand',  'Local:1:I.Data.4', pwr && p.hoaHand)}
         ${ladderInst(389, 118, 'XIC', 'PB_Start',  'Local:1:I.Data.2', pwr && p.pbStart)}
-        ${ladderInst(389, 156, 'XIC', 'Cmd_Run',   'Local:2:O.Data.0', pwr && o.cmdRun)}
+        ${ladderInst(389, 165, 'XIC', 'Cmd_Run',   'Local:2:O.Data.0', pwr && o.cmdRun)}
         ${ladderInst(534, 118, 'OTE', 'Cmd_Run',   'Local:2:O.Data.0', pwr && r1Done)}
 
         <!-- Rung 2: Metal Part Diverter Gate (Matches 380ms Stroke & AUTO-Only!) -->
@@ -3995,7 +4019,7 @@
       const sc = SCENARIOS[state.scenarioIdx];
       document.getElementById('scenarioSelect').value = String(state.scenarioIdx);
       const tb = document.getElementById('ticketBadge');
-      tb.textContent = state.ticketClosed ? 'TICKET CLOSED ✓' : sc.module;
+      tb.textContent = state.ticketClosed ? 'TICKET CLOSED ✓' : getModuleLabel(sc);
       tb.className = `self-start shrink-0 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wide ${state.ticketClosed ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}`;
       document.getElementById('ticketTitle').textContent = getScenarioDisplayTitle(sc, state.ticketClosed);
       document.getElementById('ticketComplaint').textContent = sc.complaint;
@@ -4181,6 +4205,7 @@
       state.liveVerified = false;
       state.deadVerified = false;
       state.reLiveVerified = false;
+      state.unprovenMeterWarned = false;
       state.lastSafetyWarnKey = '';
       state.startTimeMs = Date.now();
       state.logs = [];
@@ -4355,6 +4380,8 @@
           addLog('Personal LOTO padlock applied to DISC1. Next: verify 0.0 VAC across load terminals!', 'success');
         } else {
           state.lotoApplied = false;
+          state.deadVerified = false;
+          state.reLiveVerified = false;
           addLog('LOTO padlock removed from DISC1.', 'info');
         }
         renderAll();
@@ -4453,10 +4480,8 @@
 
       // Register offline Service Worker (Network-First + automatic update activation on iPad PWA)
       if ('serviceWorker' in navigator) {
-        let swReloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!swReloaded) { swReloaded = true; window.location.reload(); }
-        });
+        // No forced reload: sw.js is network-first, so the next open gets the new release
+        // and an in-progress ticket is never lost.
         navigator.serviceWorker.register('./sw.js').then(reg => {
           reg.update().catch(() => {});
         }).catch(() => {});
