@@ -70,31 +70,18 @@
       <div id="guidedBar" class="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-extrabold uppercase tracking-wider text-xs shrink-0">Guided Coach</span>
-            <span id="guidedStepCounter" class="mono font-bold text-sky-400">Step 1 of 6</span>
-            <span id="guidedStepTitle" class="font-bold text-[var(--foreground)] truncate">Check 120VAC Control Power</span>
+            <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-extrabold uppercase tracking-wider text-xs shrink-0">Guide</span>
+            <span id="guidedStepCounter" class="mono font-bold text-sky-400 shrink-0">Step 1 of 6</span>
+            <span id="guidedStepTitle" class="font-bold text-[var(--foreground)] truncate">Diagnose</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button id="btnSpotlight" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-[var(--background)] font-semibold text-sky-400 transition">Spotlight: ON</button>
-            <button id="btnGuidePrev" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Prev</button>
-            <button id="btnGuideNext" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Next</button>
-            <button id="btnGuideCollapse" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-[var(--muted-foreground)]">Hide</button>
-          </div>
+          <button id="btnGuideCollapse" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] text-[var(--muted-foreground)]">Hide</button>
         </div>
         <div id="guidedBarBody" class="space-y-2">
           <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
-            <div id="guidedProgressBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 16%"></div>
+            <div id="guidedProgressBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
           </div>
-          <div class="flex flex-wrap items-start justify-between gap-2.5">
-            <div class="flex-1 min-w-[240px] space-y-1.5">
-              <div class="leading-relaxed text-[var(--foreground)]"><span class="font-extrabold text-sky-400 uppercase tracking-wide mr-1.5">What to do:</span><span id="guidedStepText"></span></div>
-              <div id="guidedStepWhyWrap" class="leading-relaxed text-[var(--muted-foreground)] bg-[var(--background)]/75 border border-[var(--border)] rounded-lg px-2.5 py-1.5"><span class="font-bold text-amber-500 uppercase tracking-wide mr-1.5">Why:</span><span id="guidedStepWhy"></span></div>
-            </div>
-            <div class="flex flex-col items-end gap-1.5 shrink-0">
-              <span id="guidedStepStatus" class="px-2 py-1 rounded-md font-bold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">In Progress</span>
-              <button id="btnGuideJump" class="hidden px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition"></button>
-            </div>
-          </div>
+          <div id="guidedContent" class="gd-content"></div>
+          <div id="guidedActions" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
     </section>
@@ -178,6 +165,8 @@
               <span id="miniDmmNodes" class="font-semibold opacity-75">PS1+ ↔ 0V</span>
             </div>
           </div>
+
+          <div id="readingMeaning" class="gd-meaning hidden"></div>
 
           <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[#14191f]" style="-webkit-overflow-scrolling: touch;">
             <svg id="panelSvg" viewBox="0 0 880 630" class="w-full min-w-[540px] h-auto block select-none"></svg>
@@ -302,10 +291,9 @@
           <div id="tab-coach" class="tab-pane hidden space-y-3 text-xs">
             <div id="guidedBox" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[var(--foreground)]">Guided Troubleshooting Coach</span>
-                <button id="btnNextHint" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Reveal Next Step</button>
+                <span class="font-bold text-[var(--foreground)]">Case Notes: What You Have Found</span>
               </div>
-              <div id="hintList" class="space-y-1.5 text-[var(--muted-foreground)] leading-relaxed"></div>
+              <div id="caseNotes" class="gd-content text-[var(--muted-foreground)]"></div>
             </div>
 
             <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
@@ -479,11 +467,7 @@
         title: 'Healthy CP-101 Panel Exploration',
         complaint: 'All circuits normal. Try pressing START, probing 480V L1–L2 / 120V / 24V terminals, or tapping FU2 / CR1 to pull a part onto the Bench Tester.',
         faultKey: null, requiresLoto: false,
-        initialState: { sr1Latched: true, running: false },
-        hints: [
-          'Press START (PB1) in AUTO mode and open Conveyor Cell to watch boxes sort cleanly.',
-          'Practice Live-Dead-Live: probe DISC-IN L1↔L2 (480.0 VAC), turn DISC1 OFF + LOTO, then verify DISC-OUT L1↔L2 reads 0.0 VAC.'
-        ]
+        initialState: { sr1Latched: true, running: false }
       },
       {
         id: 'm1_fu2', module: 'MOD 1 • POWER',
@@ -491,13 +475,7 @@
         title: 'M1-01: Blown Secondary Fuse (FU2)',
         complaint: '"The entire control panel is dead—no PLC lights, no buttons work—but the PowerFlex VFD screen is still lit up!"',
         faultKey: 'fu2_blown', requiresLoto: true,
-        initialState: { sr1Latched: false, running: false },
-        hints: [
-          'VFD1 is lit (480VAC present), while PS1 and CompactLogix are dead. Switch DMM to V~ (AC), clip Black to 120V N, and probe CPT-X1 (120.4 VAC).',
-          'Move Red probe to FU2-OUT: it reads 0.0 VAC! That isolates FU2.',
-          'Turn DISC1 OFF, Apply LOTO Padlock, and verify 0.0 VAC across DISC-OUT L1↔L2 (or CPT-X1↔120V-N) for zero energy.',
-          'Tap FU2 → Pull Fuse to Bench → verify 0.L in Ω / ))) → Install Fresh 2A Fuse, remove LOTO, turn DISC1 ON, press SAFE RST and START!'
-        ]
+        initialState: { sr1Latched: false, running: false }
       },
       {
         id: 'm1_fu5', module: 'MOD 1 • POWER',
@@ -505,13 +483,7 @@
         title: 'M1-02: Blown Field Sensor Fuse (FU5)',
         complaint: '"Conveyor starts for 4 seconds then trips on End-of-Line Jam, and the sensor power LEDs on the conveyor are completely dark."',
         faultKey: 'fu5_blown', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false },
-        hints: [
-          'Switch DMM to V⎓ (DC), clip Black to 0V COM. Check PS1 +24V (24.1V), FU3 (24.1V), and FU4 (24.1V).',
-          'Probe FU5 +24V (or TB2-03): reads 0.00 VDC!',
-          'Turn DISC1 OFF, Apply LOTO, verify 0.0 VAC zero energy on DISC-OUT L1↔L2, then pull FU5 to Bench → verify 0.L in Ω/))) → Install Fresh 3A Fuse.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START to verify healthy running.'
-        ]
+        initialState: { sr1Latched: true, running: false }
       },
       {
         id: 'm1_short', module: 'MOD 1 • POWER',
@@ -519,13 +491,7 @@
         title: 'M1-03: Shorted 24V Field Cable (PS1 Foldback)',
         complaint: '"Control panel died mid-shift! The DC OK light on the 24VDC power supply is blinking red OVLD!"',
         faultKey: 'field_24v_short', requiresLoto: true,
-        initialState: { sr1Latched: false, running: false },
-        hints: [
-          'Probe PS1 +24V to 0V COM: ~1.80 VDC because PS1 is in overcurrent foldback from a dead short on one of the 24V branches.',
-          'Pull branch fuses FU3, FU4, FU5 one at a time while watching PS1. Pulling FU5 makes PS1 jump right back to 24.1 VDC green!',
-          'Turn DISC1 OFF + LOTO + verify 0.0 VAC zero energy. With FU5 out, Ohm FU5-OUT (or TB2-03 / PX1-BRN) to 0V COM -> ~0.4 Ω dead short! Tap TB2 FIELD CABLE to repair.',
-          'Reinstall FU5, turn the DMM back to V⎓ (never re-energize in Ω), remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: false, running: false }
       },
       {
         id: 'm2_estop', module: 'MOD 2 • SAFETY',
@@ -533,13 +499,7 @@
         title: 'M2-01: Failed E-Stop NC Contact Block (PB3)',
         complaint: '"E-Stop is pulled out, guard gate is closed, I hit Safety Reset ten times—Guardmaster SR1 won\'t latch!"',
         faultKey: 'pb3_open_nc', requiresLoto: true,
-        initialState: { sr1Latched: false, running: false },
-        hints: [
-          'Guardmaster SR1 PWR & CH2 are green, CH1 is dark. Put DMM on V⎓ (DC), clip Black to 0V COM, verify FU4 +24V is 24.1V.',
-          'Half-split Channel 1: probe TB1-04 (SR1-S12 after PB3 E-Stop). Even pulled out, SR1-S12 reads 0.00 VDC!',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Click "Service PB3 E-Stop" → Remove to Bench → verify 0.L in Ω/))) → Install New NC Contact Block.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: false, running: false }
       },
       {
         id: 'm2_cr1coil', module: 'MOD 2 • RELAYS',
@@ -547,12 +507,7 @@
         title: 'M2-02: Burned-Out Control Relay Coil (CR1)',
         complaint: '"Green Run light turns on and CompactLogix Local:2:O.Data.0 is lit, yet neither the PowerFlex nor the discharge motor starts!"',
         faultKey: 'cr1_open_coil', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false },
-        hints: [
-          'Press START in AUTO mode. PLC O.0 LED turns ON, yet CR1 stays open. Probe CR1-A1 to 0V COM -> 24.10 VDC right at the coil!',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap CR1 → Pull CR1 to Bench → switch DMM to Ω and probe BENCH-A & BENCH-B (0.L instead of 280 Ω!).',
-          'Click "Plug In New 24VDC Relay", remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: false }
       },
       {
         id: 'm2_ol1', module: 'MOD 2 • RELAYS',
@@ -560,12 +515,7 @@
         title: 'M2-03: Tripped E1 Plus Overload & Jammed Roller',
         complaint: '"Red Fault light came on after a heavy tote hit the discharge roller. Line will not start."',
         faultKey: 'ol1_tripped', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false, ol1Tripped: true, rollerJammed: true },
-        hints: [
-          'Studio 5000 Rung 0 shows OL1_Trip (Local:1:I.Data.8, fed by OL1 97–98 NO) is 1 (24.1V on TB1-16), and OL1 shows TRIP (95–96 NC is open to M1)!',
-          'Open Conveyor Cell tab: MTR2 discharge roller has a jammed tote! ALWAYS turn DISC1 OFF, Apply LOTO Padlock, and verify 0.0 VAC BEFORE clearing a mechanical jam!',
-          'Once locked out & zero-energy verified, tap the jammed roller to clear the tote, tap OL1 to press Blue RESET, remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: false, ol1Tripped: true, rollerJammed: true }
       },
       {
         id: 'm2_gs1', module: 'MOD 2 • SAFETY RELAY',
@@ -573,13 +523,7 @@
         title: 'M2-04: Guardmaster SR1 CH2 Open (Misaligned Guard Switch GS1)',
         complaint: '"Guard door is shut, E-Stop is pulled out, SR1 PWR and CH1 are green — but CH2 is dark and Safety Reset does nothing!"',
         faultKey: 'gs1_misaligned', requiresLoto: true,
-        initialState: { sr1Latched: false, running: false },
-        hints: [
-          'Read Guardmaster SR1 LEDs: PWR = Green, CH1 = Green (E-Stop OK), CH2 = OFF! Tap SR1 → "Internal Wiring" to see CH2 comes from GS1 Guard Switch into terminal S22.',
-          'Probe SR1-S22 to 0V COM -> 0.00 VDC while FU4 +24V reads 24.10 VDC!',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC before servicing the guard interlock. Open Conveyor Cell, tap GS1 → "Realign GS1 Actuator Key".',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START.'
-        ]
+        initialState: { sr1Latched: false, running: false }
       },
       {
         id: 'm2_sr1_reset', module: 'MOD 2 • SAFETY RELAY',
@@ -587,12 +531,7 @@
         title: 'M2-05: Guardmaster SR1 Won\'t Latch (Open PB4 Reset Wire to S34)',
         complaint: '"Guardmaster SR1 shows PWR, CH1, and CH2 all solid green, yet pressing SAFE RST (PB4) never turns on the OUT light!"',
         faultKey: 'sr1_open_reset', requiresLoto: true,
-        initialState: { sr1Latched: false, running: false },
-        hints: [
-          'Tap SR1 → "Internal Wiring" to see monitored manual reset: both CH1 (S12) and CH2 (S22) must be 24V, AND pressing/releasing PB4 must pulse +24V into terminal S34!',
-          'Set DMM to V⎓, clip Black to 0V COM, probe SR1-S34, and press/hold SAFE RST (PB4) — notice SR1-S34 stays at 0.00 VDC!',
-          'Turn DISC1 OFF + LOTO + verify 0.0 VAC zero energy, tap SR1 → "Re-terminate Reset Wire at S34", re-energize, press SAFE RST (PB4) and START.'
-        ]
+        initialState: { sr1Latched: false, running: false }
       },
       {
         id: 'm2_sr1_out', module: 'MOD 2 • SAFETY RELAY',
@@ -600,12 +539,7 @@
         title: 'M2-06: Failed Guardmaster SR1 Safe Output Contact (13–14)',
         complaint: '"SR1 shows PWR, CH1, CH2, and OUT all green, Run light turns on, CR1 clicks — yet PowerFlex shows Sto and M1 won\'t pull in!"',
         faultKey: 'sr1_bad_out', requiresLoto: true,
-        initialState: { sr1Latched: true, running: true },
-        hints: [
-          'Tap SR1 → "Internal Wiring": terminals 13–14 carry +24V from FU4 out to TB1-05 (+24V_SAFE), which feeds PowerFlex STO (S1/S2) AND CR1 pin 11 → M1.',
-          'Even though SR1 OUT is green and aux 23–24 (Local:1:I.Data.0) is 1, probe TB1-05 (or VFD-STO) to 0V COM -> 0.00 VDC while FU4 has 24.10 VDC!',
-          'Turn DISC1 OFF + LOTO + verify 0.0 VAC zero energy, tap SR1 → "Replace Guardmaster SR1 Module", re-energize, press SAFE RST (PB4) and START.'
-        ]
+        initialState: { sr1Latched: true, running: true }
       },
       {
         id: 'm3_px1', module: 'MOD 3 • PLC I/O',
@@ -613,13 +547,7 @@
         title: 'M3-01: Failed Inductive Proximity Sensor (PX1)',
         complaint: '"Conveyor runs fine, but metal crates pass right under PX1 and the diverter never kicks them."',
         faultKey: 'px1_dead', requiresLoto: true,
-        initialState: { sr1Latched: true, running: true },
-        hints: [
-          'Open Conveyor Cell and tap "Hold Metal on PX1". PX1 green power LED is on, but amber signal LED and Local:1:I.Data.5 stay OFF.',
-          'Probe PX1-BRN to PX1-BLU (24.10 VDC power good!), then probe BLK SIG (TB2-01) to 0V COM with metal present -> stays 0.00 VDC.',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap PX1 on Conveyor Cell → Replace 3-Wire PNP Sensor.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: true }
       },
       {
         id: 'm3_pe1_0v', module: 'MOD 3 • PLC I/O',
@@ -627,13 +555,7 @@
         title: 'M3-02: Open 0V Return Wire on Photoeye (PE1)',
         complaint: '"Conveyor runs 4 seconds then trips on End-of-Line Jam even with an empty belt!"',
         faultKey: 'pe1_open_0v', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false },
-        hints: [
-          'Studio 5000 Rung 3 shows PE_EndJam (Local:1:I.Data.6, Light-Operate: 24V when beam clear) = 0 on an empty belt. Open Conveyor Cell: PE1 LEDs are dark!',
-          'Classic trap: PE1-BRN to panel 0V COM reads 24.10 VDC! Now measure DIRECTLY across PE1-BRN to PE1-BLU -> only 0.60 VDC! (PE1-BLU floats to 23.5V because Blue 0V is open!)',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap PE1 on Conveyor Cell → Re-terminate Blue 0V Wire.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: false }
       },
       {
         id: 'm3_spd_loop', module: 'MOD 3 • ANALOG',
@@ -641,13 +563,7 @@
         title: 'M3-03: Open 4–20mA Speed Reference Loop',
         complaint: '"Red Fault light is ON and PowerFlex speed command stays at 0.0 Hz."',
         faultKey: 'spd_open_loop', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false },
-        hints: [
-          'Check Studio 5000 header/Rung 0: Local:3:I.Ch0Data reads 0.0 mA (Spd_Lost < 2mA fault!).',
-          'Set the DMM to V⎓ and measure across TB2-08 (+) and TB2-09 (-). A healthy loop drops 1–5 VDC across the 250 Ω input (3.5 V at 14 mA). Here you get the full 24.10 VDC: no current is flowing, so the loop is open. (De-energized Ω reads 0.L instead of 250 Ω.)',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap the 4–20mA TB2 strip → Strip & Re-terminate TB2-08 Wire.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: false }
       },
       {
         id: 'm4_vfd_di2', module: 'MOD 4 • VFD',
@@ -655,27 +571,15 @@
         title: 'M4-01: PowerFlex Missing Start Wire (Term 02)',
         complaint: '"Hit Start—Run light is green and MTR2 discharge motor runs, but the main PowerFlex belt just sits at rdy!"',
         faultKey: 'vfd_open_di2', requiresLoto: true,
-        initialState: { sr1Latched: true, running: true },
-        hints: [
-          'M1 is pulled in and VFD1 displays rdy (so 480V and STO S1/S2 are good). Clip Black to 0V COM (V⎓ DC) and probe CR1-14 -> 24.10 VDC.',
-          'Probe VFD-T02 (PowerFlex Term 02 Start): reads 0.00 VDC! Open wire between CR1-14 and VFD1 Term 02.',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy, AND wait for VFD1 DC Bus capacitors to discharge (<50 VDC) before servicing drive terminals!',
-          'Tap PowerFlex 525 → Re-terminate Wire to Term 02, remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: true }
       },
       {
-        id: 'm4_loose_cr1', module: 'MOD 4 • VOLTAGE DROP',
+        id: 'm4_loose_cr1', module: 'MOD 4 • MOTOR CONTROL',
         blindTitle: 'WO-402: PLC Output ON, Run Relay Won\'t Pull In',
         title: 'M4-02: Loose Terminal Screw at CR1-A1 (Voltage Drop)',
         complaint: '"PLC Output Local:2:O.Data.0 is ON and I measured 24V at TB1-20, yet CR1 refuses to pull in!"',
         faultKey: 'cr1_loose_term', requiresLoto: true,
-        initialState: { sr1Latched: true, running: true },
-        hints: [
-          'With PLC O.0 ON, probe TB1-20 to 0V COM -> 24.10 VDC. Now move Red probe right to CR1-A1 -> sags to 10.71 VDC under load!',
-          'Measure voltage drop directly across TB1-20 to CR1-A1 -> 13.39 VDC lost across a loose high-resistance terminal! (De-energized Ω reads 350 Ω!)',
-          'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap CR1 → Clean & Torque CR1-A1 Screw.',
-          'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: true }
       },
       {
         id: 'm4_vfd_f007', module: 'MOD 4 • VFD',
@@ -683,12 +587,7 @@
         title: 'M4-03: PowerFlex F007 Overload / Belt Jam',
         complaint: '"Main conveyor stalled with a loud groan and PowerFlex 525 is flashing F007!"',
         faultKey: 'vfd_f007_jam', requiresLoto: true,
-        initialState: { sr1Latched: true, running: false, vfdFault: 'F007', beltJammed: true },
-        hints: [
-          'PowerFlex 525 displays F007 (Motor Overload), dropping VFD_Hlthy (Local:1:I.Data.7 / TB1-15 = 0V).',
-          'Open Conveyor Cell tab: a wedged box is jamming the main belt! ALWAYS turn DISC1 OFF, Apply LOTO Padlock, and verify 0.0 VAC before reaching into a jammed conveyor!',
-          'Once locked out & verified dead, tap the jammed crate to remove it, remove LOTO, turn DISC1 ON, tap PowerFlex 525 → Press Keypad CLR FLT, press SAFE RST and START.'
-        ]
+        initialState: { sr1Latched: true, running: false, vfdFault: 'F007', beltJammed: true }
       }
     ];
 
@@ -784,9 +683,13 @@
       dmmDisplay: { value: '24.10', unit: 'VDC', sub: 'AUTO • DC 24V', beep: false, liveErr: false, barPct: 48 },
 
       // Diagnostics, Honest Scoring & Guided Walkthrough
-      hintsRevealed: 0,
       guidedStepIdx: 0,
-      spotlightOn: true,
+      helpLevel: 0,          // 0 none, 1 hint, 2 shown how
+      helpUsed: 0,
+      findings: {},
+      callPicks: [],
+      meterTouched: false,
+      seenLive: { sig: '', pts: {} },
       guidedCollapsed: false,
       usedGuidedMode: true,
       diagnosedFault: false,
@@ -834,13 +737,13 @@
       refreshProgressUI();
     }
 
+    // Neither mode names the failed part until the ticket is closed. Guided keeps the lesson number.
     function getScenarioDisplayTitle(sc, revealClosed = false) {
-      if (!sc.faultKey) return sc.title;
-      if (state.mode === 'guided' || revealClosed) return sc.title;
-      return sc.blindTitle || sc.title;
+      if (!sc.faultKey || revealClosed) return sc.title;
+      return state.mode === 'guided' ? sc.blindTitle.replace(/^WO-\d+/, sc.title.split(':')[0]) : sc.blindTitle;
     }
 
-    // Module subtitles such as "VOLTAGE DROP" name the fault, so Work Orders show only the module number
+    // Module subtitles narrow the fault down, so Work Orders show only the module number
     function getModuleLabel(sc, reveal = false) {
       return (!sc.faultKey || state.mode === 'guided' || reveal) ? sc.module : sc.module.split(' • ')[0];
     }
@@ -860,8 +763,7 @@
       if (scSel && scSel.options.length === SCENARIOS.length) {
         SCENARIOS.forEach((sc, i) => {
           const done = sc.faultKey && prog[sc.id] && prog[sc.id].completed;
-          const lbl = state.mode === 'workorder' ? (sc.blindTitle || sc.title) : sc.title;
-          scSel.options[i].textContent = `${done ? '✓ ' : ''}${getModuleLabel(sc)} — ${lbl}`;
+          scSel.options[i].textContent = `${done ? '✓ ' : ''}${getModuleLabel(sc)} — ${getScenarioDisplayTitle(sc)}`;
         });
       }
 
@@ -875,7 +777,7 @@
         list.innerHTML = faultScenarios.map(sc => {
           const rec = prog[sc.id];
           const idx = SCENARIOS.indexOf(sc);
-          const showName = (rec && rec.completed) || state.mode === 'guided' ? sc.title : sc.blindTitle;
+          const showName = getScenarioDisplayTitle(sc, Boolean(rec && rec.completed));
           return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="font-bold text-[var(--foreground)] truncate">${rec ? '✓ ' : ''}${showName}</div>
@@ -1304,8 +1206,7 @@
             const zeroEngPen = state.zeroEnergyMissed ? 10 : 0;
             const diagPen = state.diagnosedFault ? 0 : 25;
             const partsPen = state.partsCannonCount * 10;
-            const hintPen = state.usedGuidedMode ? Math.max(0, state.hintsRevealed - 1) * 3 : 0;
-            const score = Math.max(0, 100 - safetyPen - zeroEngPen - diagPen - partsPen - hintPen);
+            const score = Math.max(0, 100 - safetyPen - zeroEngPen - diagPen - partsPen);
             const soloEarned = !state.usedGuidedMode && state.diagnosedFault && state.partsCannonCount === 0;
             saveTicketResult(sc.id, score, sec, state.safetyViolations === 0 && !state.zeroEnergyMissed, soloEarned);
             const notes = [];
@@ -1700,6 +1601,7 @@
       if (state.dmmMode !== 'OHM' && state.dmmMode !== 'CONT') state.dmmMode = 'CONT';
       state.lastSafetyWarnKey = '';
       state.probeMoves += 1;
+      state.meterTouched = true;
       computeMultimeter();
       checkDiagnosticEvidence();
       renderAll();
@@ -2514,684 +2416,1076 @@
     }
 
     // =========================================================================
-    // 6B. INTERACTIVE GUIDED TROUBLESHOOTING WALKTHROUGHS (WHAT + WHY + LIVE CHECK)
+    // 6B. GUIDED TROUBLESHOOTING: ASK → MEASURE → EXPLAIN → DECIDE → FIX → PROVE
     // =========================================================================
+    // Step kinds: look (observe), read (measure), call (name the fault), loto, fix, run.
+    // `ask` never gives the answer away. `nudge` is the first hint, `how` the exact steps, and `means`
+    // explains the result once the learner has it.
+
+    function meterNumber() {
+      const d = state.dmmDisplay;
+      if (d.liveErr || d.value === '----') return NaN;
+      if (d.value === '0.L') return Infinity;
+      return Math.abs(parseFloat(d.value)) * (d.unit === 'kΩ' ? 1000 : 1);
+    }
+
+    // True when the learner has the leads on a↔b (either way round) and the value is lo..hi.
+    // Pass `src` for a 0 V finding: it only means something while its source is live.
+    function reads(mode, a, b, lo, hi, src) {
+      if (!state.meterTouched) return false;
+      const m = state.dmmMode;
+      if (mode === 'OHM' ? (m !== 'OHM' && m !== 'CONT') : m !== mode) return false;
+      const as = [].concat(a);
+      const r = state.redProbe, k = state.blackProbe;
+      if (!((as.includes(r) && k === b) || (as.includes(k) && r === b))) return false;
+      const n = meterNumber();
+      return n >= lo && n <= hi && (!src || (state.voltages[src] ?? 0) >= 18);
+    }
+
+    const sr1Pinout = s => s.selectedSvc === 'sr1' && s.svcView === 'pinout';
+    const JUMP_SR1 = { svc: 'sr1', view: 'pinout', label: 'Open SR1 Wiring' };
+    const JUMP_CELL = { tab: 'machine', label: 'Open Conveyor Cell' };
+    const JUMP_PLC = { tab: 'ladder', label: 'Open Studio 5000' };
+
+    const lotoStep = (extra = {}) => ({
+      kind: 'loto', title: 'Make It Safe',
+      ask: 'Before you put hands on it: lock it out and prove it is dead.',
+      means: 'You saw this meter read live voltage, then read 0 V on the locked-out panel. That order matters: a broken meter also reads 0 V, so 0 V only counts from a meter you just proved.',
+      check: s => !s.disc1On && s.lotoApplied && s.deadVerified,
+      ...extra
+    });
+    const runStep = (ask, how) => ({
+      kind: 'run', title: 'Prove the Repair', ask,
+      nudge: 'Undo your lockout in reverse order. The safety relay never comes back by itself, and neither does the conveyor.',
+      how: how || 'Click "Remove LOTO Padlock", tap DISC1 ON, press SAFE RST, then press START and let it run for a couple of seconds.',
+      targetHw: 'disc1',
+      check: s => s.ticketClosed
+    });
+
     const WALKTHROUGHS = {
       healthy: [
         {
-          title: 'Start the Conveyor',
-          text: 'Confirm SS1 is set to AUTO (A), then press START (PB1) on the Door Controls bar.',
-          why: 'Verifying normal machine startup builds your baseline: SR1 OUT is green, CompactLogix Sys_Ready is true, PowerFlex ramps to 37.5 Hz, and M1 pulls in.',
-          check: s => s.vfdState === 'RUN',
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'look', title: 'Learn What Normal Looks Like',
+          ask: 'Get the conveyor running, then look around the panel. Which lights are on?',
+          nudge: 'SS1 has to be in A (AUTO) before START does anything that lasts.',
+          how: 'Set SS1 to A, then press START on the Door Controls bar.',
+          jump: JUMP_CELL,
+          means: 'Remember this picture: SR1 all green, CR1 and M1 pulled in, drive at 37.5 Hz. On a breakdown you compare against it, and the first thing that is different is where you start.',
+          check: s => s.vfdState === 'RUN'
         },
         {
-          title: 'Verify 24VDC Control Power',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, and tap the pulsing PS1 +24V terminal pad to confirm 24.10 VDC.',
-          why: 'Always clip your Black lead to a known common reference (0V COM) first so you can trace +24V with one hand—safely and quickly.',
+          kind: 'read', title: 'Take a Reading',
+          ask: 'What does the 24 V power supply (PS1) put out?',
+          nudge: 'This is DC, and it is measured against 0V COM. Which dial position is DC?',
+          how: 'Turn the dial to V⎓, tap Blk→0V, then put Red on PS1 +24V.',
           targetNode: 'PS1_POS',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'PS1_POS' && s.blackProbe === 'DC0_COM'
+          means: 'About 24 V is healthy. Every 24 V point on this panel should be close to this number, so anything well under it is losing voltage somewhere.',
+          check: () => reads('VDC', 'PS1_POS', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Explore SR1 Pinout Diagram',
-          text: 'Tap the red SR1 Guardmaster Safety Relay on the panel (or click "SR1 Pinout Diagram" above) to inspect its live internal wiring.',
-          why: 'Reading a component\'s internal wiring diagram shows you which pins are inputs (S12/S22/S34) vs outputs (13–14, 23–24) so you never guess where to probe.',
-          targetHw: 'sr1',
-          check: s => s.selectedSvc === 'sr1' && s.svcView === 'pinout',
-          jump: { svc: 'sr1', view: 'pinout', label: 'Open SR1 Pinout' }
+          kind: 'look', title: 'Read a Component Diagram',
+          ask: 'What does the safety relay (SR1) need before it will turn on?',
+          nudge: 'Every part has an internal wiring view. Find the one for SR1.',
+          how: 'Tap "SR1 Pinout Diagram" on the Door Controls bar.',
+          targetHw: 'sr1', jump: JUMP_SR1,
+          means: 'SR1 needs three things: 24 V on S12 (E-stop), 24 V on S22 (guard), then a press and release of SAFE RST at S34. If it will not turn on, one of those three is missing.',
+          check: sr1Pinout
         }
       ],
+
       m1_fu2: [
         {
-          title: 'Set DMM for 120VAC Control',
-          text: 'Switch the DMM dial to V~ (AC) and tap Blk→120N (references Black lead to 120V Neutral X2).',
-          why: 'VFD1\'s screen is lit (so 480VAC main power is ON), while PS1 and CompactLogix are dead. Since PS1 runs on 120VAC from CPT1, we must measure AC voltage—DC mode reads 0V on AC!',
-          check: s => s.dmmMode === 'VAC' && s.blackProbe === 'CPT1_X2'
-        },
-        {
-          title: 'Verify 120VAC Leaving Transformer CPT1',
-          text: 'Tap the pulsing CPT-X1 terminal pad under CPT1. Confirm you read ~120.4 VAC.',
-          why: 'Half-splitting the power tree: seeing 120.4 VAC at X1 immediately eliminates DISC1, CB2, and transformer CPT1 in one measurement.',
+          kind: 'read', title: 'Find Where Power Stops',
+          ask: 'The drive screen is lit, but everything else is dead. Is control power coming out of transformer CPT1?',
+          nudge: 'The drive runs on 480 V, so 480 V is getting in. CPT1 makes the next voltage down. Is that AC or DC, and what is its return called?',
+          how: 'Turn the dial to V~, tap Blk→120N, then put Red on CPT-X1.',
           targetNode: 'CPT1_X1',
-          check: s => s.dmmMode === 'VAC' && s.redProbe === 'CPT1_X1' && s.blackProbe === 'CPT1_X2'
+          means: '120 V is healthy. DISC1, CB2 and CPT1 must all be working to give you this, so one reading cleared three parts. The problem is after this point.',
+          check: () => reads('VAC', 'CPT1_X1', 'CPT1_X2', 100, 130)
         },
         {
-          title: 'Check Load Side of Fuse FU2',
-          text: 'Move Red probe to FU2-OUT (pulsing cyan). Notice it drops to 0.0 VAC.',
-          why: 'Having 120.4 VAC entering FU2 (CPT-X1) and 0.0 VAC leaving FU2 (FU2-OUT) proves power is stopped right inside fuse FU2.',
+          kind: 'read', title: 'Move One Step Downstream',
+          ask: 'You have a good point. Where does that 120 V disappear?',
+          nudge: 'Check Sheet 1. What is the very next part between CPT1 and the 24 V supply?',
+          how: 'Leave Black on 120V-N and move Red to FU2-OUT.',
           targetNode: 'FU2_LOAD',
-          check: s => s.dmmMode === 'VAC' && s.redProbe === 'FU2_LOAD'
+          means: 'Power goes into FU2 and does not come out. A good fuse has the same voltage on both sides, so the break is inside it.',
+          check: s => reads('VAC', 'FU2_LOAD', 'CPT1_X2', 0, 5, 'CPT1_X1') || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'NFPA 70E safety rule: never replace fuses or work on live 120V/480V components without isolating power and locking out the disconnect.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'Power supply PS1', fb: 'PS1 is dead only because nothing is feeding it. Its supply comes from FU2-OUT, and that reads 0 V.' },
+            { t: 'Fuse FU2', ok: true, fb: 'Good voltage in, nothing out. That is an open fuse.' },
+            { t: 'Transformer CPT1', fb: 'CPT1 gave you a healthy 120 V at X1. It is doing its job.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Pull, Bench-Test & Replace FU2',
-          text: 'Tap FU2 on the panel → "Pull FU2 to Bench" → "Clip Meter to Bench ()))" (reads 0.L = blown!) → click "Install Fresh Spare Fuse".',
-          why: 'Pulling a fuse onto an isolated bench and checking Ω / Continuity verifies it 100% off-line so you never get fooled by backfeed voltages.',
+          kind: 'fix', title: 'Confirm and Replace',
+          ask: 'Prove FU2 is bad out of the circuit, then replace it.',
+          nudge: 'Ohms on the bench is the cleanest test, because nothing else is connected to the fuse.',
+          how: 'Tap FU2 → "Pull FU2 to Bench" → "Clip Meter to Bench" → "Install Fresh Spare Fuse".',
           targetHw: 'fu2',
+          means: 'A good fuse reads close to 0 Ω and a blown one reads 0.L (open). On a real job, ask why it blew. If the new one goes too, look for a short or an overload downstream.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Click "Remove LOTO Padlock", turn DISC1 ON, press SAFE RST (PB4), then press START (PB1).',
-          why: 'A repair isn\'t done until power is restored, Guardmaster SR1 is latched, and the machine runs cleanly under load.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back and prove the panel runs.')
       ],
+
       m1_fu5: [
         {
-          title: 'Set DMM for 24VDC Tracing',
-          text: 'Switch DMM to V⎓ (DC) and tap Blk→0V to clip Black to 0V COM.',
-          why: 'The PLC is running, but all field sensors (PX1 & PE1) are dark—meaning the fault is in the 24VDC field distribution.',
-          check: s => s.dmmMode === 'VDC' && s.blackProbe === 'DC0_COM'
-        },
-        {
-          title: 'Confirm 24VDC Supply is Healthy',
-          text: 'Tap PS1 +24V (pulsing cyan) and confirm 24.10 VDC.',
-          why: 'Always verify the upstream source first before chasing downstream branches.',
+          kind: 'read', title: 'Start at the Source',
+          ask: 'Both field sensors are dark, but the PLC is running. Is the 24 V supply itself healthy?',
+          nudge: 'Two dead sensors at once usually share one cause. Start where all the 24 V comes from.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on PS1 +24V.',
           targetNode: 'PS1_POS',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'PS1_POS' && s.blackProbe === 'DC0_COM'
+          means: 'PS1 is healthy. It splits into three fused branches, so the trouble is in one branch and not the supply.',
+          check: () => reads('VDC', 'PS1_POS', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Check Field Bus Fuse FU5',
-          text: 'Move Red probe to FU5 +24V (pulsing cyan). Notice it reads 0.00 VDC!',
-          why: '24.10V enters the fuse block from PS1, yet 0V exits FU5—isolating the blown 3A field sensor fuse.',
+          kind: 'read', title: 'Pick the Right Branch',
+          ask: 'Which fuse feeds the field sensors, and is 24 V getting through it?',
+          nudge: 'Sheet 1 shows three 24 V branches with what each one feeds. The PLC branch must be fine, because the PLC is on.',
+          how: 'Leave Black on 0V COM and move Red to FU5 +24V.',
           targetNode: 'FU5_LOAD',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'FU5_LOAD'
+          means: 'PS1 has 24 V and there is none after FU5. That explains both dark sensors, and the jam trip too: PE1 sends 24 V when the beam is clear, so with no power the PLC thinks a box is stuck there.',
+          check: s => reads('VDC', ['FU5_LOAD', 'TB2_03'], 'DC0_COM', 0, 1, 'PS1_POS') || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Locking out DISC1 eliminates all hazardous 480V/120V/24V energy before servicing the cabinet.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'Photoeye PE1', fb: 'PE1 is dark, but so is PX1. Two sensors rarely fail together. Look for what they share.' },
+            { t: 'Power supply PS1', fb: 'PS1 reads 24 V and the PLC is running from it.' },
+            { t: 'Fuse FU5', ok: true, fb: 'It is the only thing both dead sensors share, and nothing comes out of it.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Pull, Bench-Test & Replace FU5',
-          text: 'Tap FU5 → "Pull FU5 to Bench" → "Clip Meter to Bench ()))" (0.L blown!) → "Install Fresh Spare Fuse".',
-          why: 'Bench-testing confirms the fuse element is truly open before installing an exact-rating replacement.',
+          kind: 'fix', title: 'Confirm and Replace',
+          ask: 'Prove FU5 is open, then replace it.',
+          nudge: 'Same as any fuse: get it out of the circuit before you use ohms.',
+          how: 'Tap FU5 → "Pull FU5 to Bench" → "Clip Meter to Bench" → "Install Fresh Spare Fuse".',
           targetHw: 'fu5',
+          means: '0.L on the bench means the fuse is open. Field fuses often blow from a pinched or wet sensor cable, so on a real job check the cables before you trust the new fuse.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'With FU5 restored, PE1 powers back up (clearing the false Jam fault) and PX1 diverts metal crates again.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does it run past the 4 second jam timer?')
       ],
+
       m1_short: [
         {
-          title: 'Measure PS1 Overload Foldback',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, and probe PS1 +24V (~1.80 VDC while PS1 blinks red OVLD!).',
-          why: 'Modern industrial 24VDC power supplies protect themselves during a dead short by collapsing ("folding back") their output voltage instead of catching fire.',
+          kind: 'read', title: 'Check the Unhappy Supply',
+          ask: 'PS1 is blinking red. What is it actually putting out?',
+          nudge: 'It is a 24 VDC supply. Measure its output against 0V COM.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on PS1 +24V.',
           targetNode: 'PS1_POS',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'PS1_POS' && s.blackProbe === 'DC0_COM'
+          means: 'Not 0 V and not 24 V. The supply is trying, but something is pulling it down, so it cuts its own voltage to protect itself. That points to a short on something it feeds, not to a dead supply.',
+          check: () => reads('VDC', 'PS1_POS', 'DC0_COM', 0.5, 10)
         },
         {
-          title: 'Isolate the Shorted Branch (Pull FU5)',
-          text: 'Tap FU5 on the panel and click "Pull FU5 to Bench". Watch PS1 immediately jump to 24.10 VDC solid GREEN!',
-          why: 'Pulling branch fuses one by one (divide & conquer) instantly tells you WHICH branch holds the dead short without disconnecting wires blindly.',
+          kind: 'look', title: 'Find the Bad Branch',
+          ask: 'PS1 feeds three branches: FU3, FU4 and FU5. Which one is dragging it down?',
+          nudge: 'Take away one branch at a time and watch PS1. What happens when the bad one is gone?',
+          how: 'Tap FU5 → "Pull FU5 to Bench" and watch PS1. (FU3 and FU4 make no difference.)',
           targetHw: 'fu5',
-          check: s => !s.fuses.fu5.installed || s.faultRepaired
+          means: 'PS1 went straight back to 24 V with FU5 out. The supply is good, and the short is somewhere on the wiring that FU5 feeds.',
+          check: s => !s.fuses.fu5.installed && (s.voltages.PS1_POS ?? 0) >= 18
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Never use Ω / Continuity mode on a live energized panel—de-energize and lock out first!',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What is your next move?',
+          opts: [
+            { t: 'Find the short on FU5\'s wiring', ok: true, fb: 'Fix the cause first. The supply and the fuse are both doing what they should.' },
+            { t: 'Replace PS1', fb: 'PS1 recovered as soon as you removed the bad branch. A new supply would do the same thing.' },
+            { t: 'Put in a new FU5', fb: 'The short is still there, so a new fuse would drag PS1 right back down.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Confirm Dead Short with Ohms',
-          text: 'With DISC1 OFF and FU5 pulled, set DMM to Ω (or ))) ), tap Blk→0V, and probe FU5 +24V → reads 0.4 Ω!',
-          why: 'Normal field sensors measure >1000 Ω to 0V; reading 0.4 Ω proves a direct copper-to-ground/0V short on the field cable.',
+          kind: 'read', title: 'Prove the Short',
+          ask: 'With the power off, how much resistance is there from FU5\'s wiring to 0 V?',
+          nudge: 'Ohms only works on a dead circuit. Leave FU5 out so you measure the cable and nothing else.',
+          how: 'Dial on Ω, tap Blk→0V, then put Red on FU5 +24V.',
           targetNode: 'FU5_LOAD',
-          check: s => ((s.dmmMode === 'OHM' || s.dmmMode === 'CONT') && !s.disc1On && s.blackProbe === 'DC0_COM' && (s.redProbe === 'FU5_LOAD' || s.redProbe === 'TB2_03')) || s.faultRepaired
+          means: 'Under 1 Ω from +24 V to 0 V is a dead short. With healthy sensors connected you would see hundreds of ohms or more.',
+          check: () => reads('OHM', ['FU5_LOAD', 'TB2_03', 'PX1_BRN', 'PE1_BRN'], 'DC0_COM', 0, 5)
         },
         {
-          title: 'Repair Pinched Field Cable & Reinstall FU5',
-          text: 'Tap "TB2 FIELD CABLE ⚙" on TB2 → "Repair & Insulate Shorted Cable". Then tap FU5 → "Reinstall Original".',
-          why: 'Putting a fuse back in without fixing the underlying short will immediately drag PS1 back into foldback (or blow the new fuse).',
+          kind: 'fix', title: 'Repair the Cable',
+          ask: 'Repair the damaged cable, then put the fuse back.',
+          nudge: 'The field wiring lands on TB2. Nothing is wrong with the original fuse.',
+          how: 'Tap "TB2 FIELD CABLE" → "Inspect & Repair Field Cable Insulation". Then tap FU5 → "Reinstall Original".',
           targetHw: 'tb2_field',
+          means: 'The short is gone, so the branch can go back on. Turn the dial off Ω before you restore power.',
           check: s => s.faultRepaired && s.fuses.fu5.installed
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Turn the DMM back to V⎓ first (never re-energize with the meter in Ω!). Then remove LOTO, turn DISC1 ON, press SAFE RST (PB4), and START (PB1).',
-          why: 'Confirm PS1 stays solid green at 24.1V with all 3 branch fuses installed and the conveyor running.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does PS1 stay at 24 V with all three fuses in?',
+          'Turn the dial to V⎓, click "Remove LOTO Padlock", tap DISC1 ON, press SAFE RST, then START.')
       ],
+
       m2_estop: [
         {
-          title: 'Check SR1 LEDs & Internal Pinout',
-          text: 'Notice SR1 PWR & CH2 are green, while CH1 is DARK! Tap SR1 → "Internal Wiring" (or click "Open SR1 Pinout") to see what feeds CH1.',
-          why: 'Guardmaster SR1\'s front LEDs immediately split safety faults in half: CH1 = E-Stop (S12), CH2 = Guard Switch (S22). Seeing CH1 dark points straight to PB3 E-Stop!',
-          targetHw: 'sr1',
-          check: s => (s.selectedSvc === 'sr1' && s.svcView === 'pinout') || (s.dmmMode === 'VDC' && s.redProbe === 'ESTOP_OUT') || s.faultRepaired,
-          jump: { svc: 'sr1', view: 'pinout', label: 'Open SR1 Pinout' }
+          kind: 'look', title: 'Read the Relay First',
+          ask: 'SR1 will not turn on. Look at its lights: which channel is missing, and what feeds it?',
+          nudge: 'CH1 and CH2 each have a light. Find the dark one, then use SR1\'s wiring diagram to see which device is on that channel.',
+          how: 'Look at SR1 on the panel, then tap "SR1 Pinout Diagram".',
+          targetHw: 'sr1', jump: JUMP_SR1,
+          means: 'CH2 is lit, so the guard circuit is fine. CH1 is dark, and CH1 is the E-stop circuit into S12. The lights just cut the problem in half before you touched the meter.',
+          check: sr1Pinout
         },
         {
-          title: 'Verify +24V Entering Safety Circuit (FU4)',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, and probe FU4 +24V (on panel or SR1 pinout diagram) → 24.10 VDC.',
-          why: 'Confirms supply power is reaching the upstream side of E-Stop PB3.',
+          kind: 'read', title: 'Check What Goes In',
+          ask: 'Is 24 V reaching the E-stop circuit?',
+          nudge: 'Follow CH1 back to its fuse on Sheet 2.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on FU4 +24V.',
           targetNode: 'FU4_LOAD',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'FU4_LOAD' && s.blackProbe === 'DC0_COM'
+          means: '24 V is available going into the E-stop circuit. Now see whether it comes back.',
+          check: () => reads('VDC', 'FU4_LOAD', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Probe SR1 S12 (CH1 After E-Stop)',
-          text: 'Probe TB1-04 / SR1-S12 (pulsing cyan). Even with E-Stop pulled out, it reads 0.00 VDC!',
-          why: '24V entering PB3 NC contact and 0V leaving it proves the internal NC contact block snapped or stuck open.',
+          kind: 'read', title: 'Check What Comes Out',
+          ask: 'Does that 24 V make it through the E-stop to SR1?',
+          nudge: 'The E-stop contact is normally closed, so with the button pulled out it should pass 24 V. Which SR1 terminal is it wired to?',
+          how: 'Leave Black on 0V COM and move Red to SR1-S12.',
           targetNode: 'ESTOP_OUT',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'ESTOP_OUT'
+          means: '24 V goes in and nothing comes out, with the button pulled out. The contact should be closed and it is open.',
+          check: s => (reads('VDC', 'ESTOP_OUT', 'DC0_COM', 0, 1, 'FU4_LOAD') && !s.estopPressed) || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Required before removing or replacing any energized control contact block.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'Safety relay SR1', fb: 'SR1 is right to stay off. It is not getting 24 V on S12.' },
+            { t: 'Guard switch GS1', fb: 'That is CH2, and CH2 is lit.' },
+            { t: 'E-stop contact block (PB3)', ok: true, fb: 'The button looks fine from the front, but the contact behind it is open.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Bench-Test & Replace PB3 NC Block',
-          text: 'Click "Service PB3 E-Stop" on the Door Controls bar → "Remove NC Block to Bench" → verify 0.L → "Install New NC Contact Block".',
-          why: 'A pulled-out E-Stop can look mechanically normal from the outside while its rear NC contact block is broken inside.',
+          kind: 'fix', title: 'Confirm and Replace',
+          ask: 'Prove the contact block is bad, then replace it.',
+          nudge: 'Leave the button pulled out. A good normally closed contact should then read close to 0 Ω.',
+          how: 'Click "Service PB3 E-Stop" → "Remove NC Block to Bench" → "Clip Meter to NC" → "Install New NC Contact Block".',
+          means: 'A closed contact that reads 0.L has failed. After replacing an E-stop part, always press the button and check that the machine really stops.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize, Safety Reset & Start',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) to latch SR1 OUT, then press START (PB1).',
-          why: 'Safety relays intentionally never auto-restart when an E-Stop is fixed—an operator must deliberately press Safety Reset.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does CH1 light up?')
       ],
+
       m2_cr1coil: [
         {
-          title: 'Command Start & Watch Output Split',
-          text: 'Press START (PB1) in AUTO mode. Watch CompactLogix O.0 turn amber while CR1 stays dark/open.',
-          why: 'Seeing PLC O.0 light up proves all inputs and Studio 5000 ladder logic are satisfied—the fault MUST be downstream of the PLC output card!',
-          check: s => s.plcOut.cmdRun || s.faultRepaired
+          kind: 'look', title: 'See How Far It Gets',
+          ask: 'Press START and watch the panel. What turns on, and what does not?',
+          nudge: 'The order is: PLC output O.0, then relay CR1, then the drive and M1. Find the first one that does nothing.',
+          how: 'With SS1 in A, press START. Watch O.0 on the PLC and then CR1.',
+          means: 'The PLC output came on, so the buttons, safety and logic are all fine. CR1 did not pull in, so the problem is between the PLC output and CR1.',
+          check: s => s.plcOut.cmdRun
         },
         {
-          title: 'Measure 24VDC Right at CR1 Coil A1',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, and probe CR1-A1 (pulsing cyan) → reads 24.10 VDC!',
-          why: 'If a relay has full rated 24VDC across its coil (A1–A2) and still fails to pull in, its internal copper coil winding is burned open.',
+          kind: 'read', title: 'Is the Relay Being Told to Work?',
+          ask: 'Is 24 V reaching the CR1 coil?',
+          nudge: 'The + side of a relay coil is A1. Keep the run command on while you measure.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on CR1-A1.',
           targetNode: 'CR1_A1',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'CR1_A1' && s.blackProbe === 'DC0_COM'
+          means: 'The coil has its full 24 V and CR1 still does not pull in. The wiring up to A1 is good. That leaves the coil, or its 0 V wire on A2, and the bench test will tell you which.',
+          check: s => reads('VDC', 'CR1_A1', 'DC0_COM', 20, 30) || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Always de-energize and lock out before pulling relays for replacement.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What do you suspect?',
+          opts: [
+            { t: 'The CR1 coil', ok: true, fb: 'Full voltage and no movement means an open coil until the bench proves otherwise.' },
+            { t: 'The PLC output', fb: 'The output is on, and its 24 V is arriving at the relay.' },
+            { t: 'The PowerFlex drive', fb: 'The drive and M1 are both waiting on CR1. Two things not starting together points to what they share.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Pull, Ohm-Test & Replace CR1',
-          text: 'Tap CR1 → "Pull CR1 to Bench" → "Clip Meter to Coil (Ω)" (0.L instead of ~280 Ω!) → "Plug In New 24VDC Relay".',
-          why: 'Ohm-checking pins A1–A2 on the bench confirms an open winding (0.L) vs a healthy 24VDC coil (~280 Ω).',
+          kind: 'fix', title: 'Confirm and Replace',
+          ask: 'Prove the coil is open, then replace the relay.',
+          nudge: 'A good coil is a long piece of wire, so it should show some resistance: about 280 Ω here.',
+          how: 'Tap CR1 → "Pull CR1 to Bench" → "Clip Meter to Coil (Ω)" → "Plug In New 24VDC Relay".',
           targetHw: 'cr1',
+          means: '0.L means the wire inside the coil is broken. About 280 Ω would be good, and close to 0 Ω would be a shorted coil.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'Confirm CR1 glows amber, pulls in M1, and enables PowerFlex 525.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Do both motors start?')
       ],
+
       m2_ol1: [
         {
-          title: 'Verify Tripped Overload Aux Contact (97–98 NO)',
-          text: 'Notice OL1 shows TRIP! Set DMM to V⎓, tap Blk→0V, and probe TB1-16 (OL1 pin 98) → reads 24.10 VDC (Local:1:I.Data.8 OL1_Trip = 1)!',
-          why: 'E1 Plus uses TWO isolated contacts: 95–96 (NC) opens the M1 contactor coil directly on +24V_SAFE, while 97–98 (NO) closes on trip to send 24V from FU3 to Local:1:I.Data.8!',
+          kind: 'look', title: 'Ask the PLC What It Is Waiting For',
+          ask: 'The line will not start. Which condition on Rung 0 is blocking it?',
+          nudge: 'Every contact on Rung 0 has to be true before Sys_Ready turns on. Find where the green stops.',
+          how: 'Open the Studio 5000 tab and follow Rung 0 from left to right.',
+          jump: JUMP_PLC,
+          means: 'OL1_Trip is the one that is blocking. The PLC is telling you that the overload on the discharge motor (MTR2) has tripped.',
+          check: s => s.activeTab === 'ladder'
+        },
+        {
+          kind: 'read', title: 'Check the Signal Is Real',
+          ask: 'Is the overload really sending that trip signal?',
+          nudge: 'Rung 0 shows the input address for OL1_Trip. Sheet 2 shows which TB1 terminal it lands on.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on TB1-16.',
           targetNode: 'TB1_16',
-          check: s => (s.dmmMode === 'VDC' && s.redProbe === 'TB1_16') || !s.rollerJammed,
-          jump: { tab: 'ladder', label: 'Open Studio 5000' }
+          means: 'Careful: here 24 V is the bad news. This contact closes when the overload trips, so 24 V means "tripped". It is a real trip, not a PLC problem.',
+          check: s => reads('VDC', 'TB1_16', 'DC0_COM', 20, 30) || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Lock Out Before Reaching Into Conveyor!',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Only then is it safe to reach into the conveyor.',
-          why: 'OSHA 1910.147: Never reach into a jammed machine while power is energized—even if an overload tripped, unexpected restart can crush hands!',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || !s.rollerJammed
+          kind: 'look', title: 'Find Out Why',
+          ask: 'An overload trips because a motor worked too hard. What made MTR2 work too hard?',
+          nudge: 'The operator mentioned a heavy tote. Go and look at the machine.',
+          how: 'Open the Conveyor Cell tab and look at the discharge roller.',
+          jump: JUMP_CELL,
+          means: 'A tote is jammed in the discharge roller. The overload did its job and saved the motor. The jam is the real problem.',
+          check: s => s.activeTab === 'machine'
         },
         {
-          title: 'Clear Jammed Tote Under LOTO',
-          text: 'With DISC1 locked OFF, open Conveyor Cell, tap the pulsing red JAMMED! alert on MTR2, and click "Clear Jammed Tote (LOTO Req)".',
-          why: 'An overload trip is a symptom, not the disease! Clearing the physical jam prevents an immediate re-trip or burned motor.',
-          targetHw: 'roller_jam',
-          check: s => !s.rollerJammed,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'call', ask: 'What is the right move?',
+          opts: [
+            { t: 'Reset the overload and try again', fb: 'The roller is still jammed, so it would trip again, and each try heats the motor more.' },
+            { t: 'Lock out, clear the jam, then reset', ok: true, fb: 'Fix the cause, then the symptom.' },
+            { t: 'Replace the overload relay', fb: 'It tripped because the motor was overloaded. That is what it is for.' }
+          ]
+        },
+        lotoStep({ ask: 'Your hands are about to go near a roller. Lock it out and prove it is dead.', check: s => !s.disc1On && s.lotoApplied && s.deadVerified }),
+        {
+          kind: 'fix', title: 'Clear the Jam',
+          ask: 'Clear the tote from the discharge roller.',
+          nudge: 'The jam banner on the Conveyor Cell can be tapped.',
+          how: 'Open Conveyor Cell, tap the red JAMMED! banner → "Clear Jammed Tote (LOTO Req)".',
+          targetHw: 'roller_jam', jump: JUMP_CELL,
+          means: 'The cause is gone. The overload stays tripped until someone resets it, so the motor cannot start by surprise.',
+          check: s => !s.rollerJammed
         },
         {
-          title: 'Reset E1 Plus Thermal Overload',
-          text: 'Tap OL1 E1 Plus on the panel and click "Press Blue OL1 RESET" to re-close 95–96 NC and open 97–98 NO.',
-          why: 'Restores the M1 coil path and clears OL1_Trip (Local:1:I.Data.8 = 0) in Studio 5000.',
+          kind: 'fix', title: 'Reset the Overload',
+          ask: 'Now reset the overload.',
+          nudge: 'It has its own reset button, on the part itself.',
+          how: 'Tap OL1 on the panel → "Press Blue OL1 RESET".',
           targetHw: 'ol1',
+          means: 'Two contacts changed over. 95–96 closed again so M1 can pull in, and 97–98 opened so the PLC stops seeing a trip.',
           check: s => !s.ol1Tripped
         },
-        {
-          title: 'Re-Energize, Safety Reset & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4), then press START (PB1) and watch both MTR1 and MTR2 spin smoothly.',
-          why: 'Verifies MTR2 runs smoothly with zero re-trips.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does MTR2 run without tripping?')
       ],
+
       m2_gs1: [
         {
-          title: 'Read Guardmaster SR1 LEDs & Open Pinout',
-          text: 'Look at SR1 on the panel: PWR = green, CH1 = green, CH2 = DARK! Tap SR1 → "Internal Wiring" to trace which field switch feeds CH2.',
-          why: 'Always read the Guardmaster LEDs first! CH1 green + CH2 dark immediately proves E-Stop PB3 is fine and isolates the fault to Channel 2 (GS1 Guard Switch → terminal S22).',
-          targetHw: 'sr1',
-          check: s => (s.selectedSvc === 'sr1' && s.svcView === 'pinout') || (s.dmmMode === 'VDC' && s.redProbe === 'GUARD_OUT') || s.faultRepaired,
-          jump: { svc: 'sr1', view: 'pinout', label: 'Open SR1 Pinout' }
+          kind: 'look', title: 'Read the Relay First',
+          ask: 'SR1 will not turn on. Which channel is missing, and what feeds it?',
+          nudge: 'Find the dark channel light on SR1, then use its wiring diagram to see which device is on it.',
+          how: 'Look at SR1 on the panel, then tap "SR1 Pinout Diagram".',
+          targetHw: 'sr1', jump: JUMP_SR1,
+          means: 'CH1 is lit, so the E-stop is fine. CH2 is dark, and CH2 is the guard switch GS1 into S22.',
+          check: sr1Pinout
         },
         {
-          title: 'Confirm 0V at SR1 Terminal S22 (CH2)',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, and probe SR1-S22 (pulsing cyan on SR1 or its pinout diagram) → reads 0.00 VDC!',
-          why: 'Electrically confirms that +24V is not returning from Guard Interlock Switch GS1 into SR1 terminal S22.',
+          kind: 'read', title: 'Check the Dark Channel',
+          ask: 'Is 24 V coming back from the guard switch?',
+          nudge: 'CH2 lands on terminal S22. Measure it against 0V COM.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on SR1-S22.',
           targetNode: 'GUARD_OUT',
-          check: s => (s.dmmMode === 'VDC' && s.redProbe === 'GUARD_OUT') || s.faultRepaired
+          means: 'Nothing is coming back. CH1 uses the same 24 V fuse (FU4) and it is lit, so the supply is good. The break is at the guard switch or its wiring, even though the door looks shut.',
+          check: s => (reads('VDC', 'GUARD_OUT', 'DC0_COM', 0, 1, 'FU4_LOAD') && s.guardClosed) || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Adjusting a safety interlock on a machine guard requires LOTO so the cell cannot energize while your hands are in the guard frame.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'Where is the problem?',
+          opts: [
+            { t: 'Guard switch GS1', ok: true, fb: 'The door looks shut, but the switch does not agree. Go and look at it up close.' },
+            { t: 'E-stop PB3', fb: 'That is CH1, and CH1 is lit.' },
+            { t: 'Inside SR1', fb: 'SR1 is not getting 24 V on S22, so it is right to stay off.' }
+          ]
         },
+        lotoStep({ ask: 'You are about to work in the guard opening. Lock it out and prove it is dead.' }),
         {
-          title: 'Inspect & Realign Guard Switch GS1',
-          text: 'Open Conveyor Cell tab, tap GS1 Guard Switch, and click "Inspect & Realign GS1 Actuator Key".',
-          why: 'Sagging guard doors pulling tongue switches 5–6 mm out of alignment is one of the most common plant-floor safety relay calls—it looks shut from 5 feet away!',
-          targetHw: 'gs1',
-          check: s => s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'fix', title: 'Inspect the Switch',
+          ask: 'Find out why GS1 is open with the door shut, and fix it.',
+          nudge: 'GS1 has a key on the door that has to go fully into the switch.',
+          how: 'Open Conveyor Cell, tap GS1 → "Inspect & Realign GS1 Actuator Key".',
+          targetHw: 'gs1', jump: JUMP_CELL,
+          means: 'The door had sagged, so the key was not going all the way in. Never jumper a guard switch to get running. If it keeps drifting, fix the hinges.',
+          check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize, Latch Safety Relay & Start Belt',
-          text: 'Remove LOTO, turn DISC1 ON, watch SR1 CH2 turn solid green! Now press & release SAFE RST (PB4) to latch OUT green, then press START (PB1).',
-          why: 'Both CH1 and CH2 must be green BEFORE pressing & releasing Safety Reset (PB4) will latch SR1.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does CH2 light up?')
       ],
+
       m2_sr1_reset: [
         {
-          title: 'Inspect SR1 LEDs & Open Pinout Diagram',
-          text: 'Notice SR1 PWR, CH1, AND CH2 are ALL green, yet pressing SAFE RST (PB4) won\'t latch OUT! Open SR1\'s Internal Wiring diagram.',
-          why: 'When both input channels are already green, the fault is NOT E-Stop or Guard Gate—it must be the Reset loop (PB4 → terminal S34) or SR1 itself!',
-          targetHw: 'sr1',
-          check: s => (s.selectedSvc === 'sr1' && s.svcView === 'pinout') || (s.dmmMode === 'VDC' && s.redProbe === 'SR1_S34') || s.faultRepaired,
-          jump: { svc: 'sr1', view: 'pinout', label: 'Open SR1 Pinout' }
+          kind: 'look', title: 'Read the Relay First',
+          ask: 'SR1 will not turn on, but look at its lights. What does it already have, and what is it still waiting for?',
+          nudge: 'SR1 needs CH1, CH2 and a reset. Use its wiring diagram to find where the reset comes in.',
+          how: 'Look at SR1 on the panel, then tap "SR1 Pinout Diagram".',
+          targetHw: 'sr1', jump: JUMP_SR1,
+          means: 'Both channels are lit, so the E-stop and guard are fine. The only thing left is the reset signal at S34.',
+          check: sr1Pinout
         },
         {
-          title: 'Probe SR1 Terminal S34 While Pressing SAFE RST',
-          text: 'Set DMM to V⎓ (DC), tap Blk→0V, place Red on SR1-S34 (pulsing cyan), and press SAFE RST (PB4). Notice S34 stays at 0.00 VDC!',
-          why: 'A monitored manual reset expects a fresh +24VDC press and release at terminal S34. Staying at 0.00V proves the reset circuit wire into S34 is open!',
+          kind: 'read', title: 'Catch the Reset Signal',
+          ask: 'Does the reset signal reach SR1 when you press the button?',
+          nudge: 'This signal only exists while the button is held. A 0 V reading without pressing it means nothing.',
+          how: 'Dial on V⎓, tap Blk→0V, put Red on SR1-S34, then press and hold SAFE RST while you watch the meter.',
           targetNode: 'SR1_S34',
-          check: s => s.diagnosedFault || s.faultRepaired
+          means: 'S34 stayed at 0 V while you pressed the button. SR1 never sees a reset, so the break is in the button PB4 or its wire to S34.',
+          check: s => s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Safety circuit terminals must be isolated and locked out before tightening or re-landing conductors.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'Where is the problem?',
+          opts: [
+            { t: 'Inside SR1', fb: 'You cannot blame SR1 for ignoring a signal that never reached it.' },
+            { t: 'The reset circuit (PB4 to S34)', ok: true, fb: 'The button was pressed and nothing arrived at the relay.' },
+            { t: 'The E-stop circuit', fb: 'That is CH1, and CH1 is lit.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Re-Terminate Open Reset Wire at S34',
-          text: 'Tap SR1 on the panel (switch to "Bench & Repair" tab in Service Drawer) and click "Re-terminate Reset Wire at S34".',
-          why: 'Restores the +24V pulse path from PB4 NO pushbutton into Guardmaster terminal S34.',
+          kind: 'fix', title: 'Repair the Reset Circuit',
+          ask: 'Fix the reset wire at SR1.',
+          nudge: 'The bad connection is at SR1. Use the Bench & Repair view.',
+          how: 'Tap SR1 → "Bench & Repair" → "Re-terminate Reset Wire at S34".',
           targetHw: 'sr1',
+          means: 'The wire was open at the terminal. On a real job, tug every wire you land. A loose one often looks fine.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize, Latch SR1 & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press & release SAFE RST (PB4) — watch OUT turn green! — then press START (PB1).',
-          why: 'Verifies the monitored reset pulse now properly latches internal relays K1/K2.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does SR1 turn on when you press and release SAFE RST?')
       ],
+
       m2_sr1_out: [
         {
-          title: 'Trace Safe Output Power & VFD STO on SR1 Pinout',
-          text: 'SR1 shows PWR, CH1, CH2, and OUT all green, yet PowerFlex shows Sto and M1 won\'t pull in! Open SR1\'s Internal Wiring diagram.',
-          why: 'Aux contact 23–24 (Local:1:I.Data.0) and the OUT LED can be ON while the separate safe-power contact (13–14 → TB1-05 → VFD STO S1/S2 & CR1 pin 11) fails to pass voltage!',
-          targetHw: 'sr1',
-          check: s => (s.selectedSvc === 'sr1' && s.svcView === 'pinout') || (s.dmmMode === 'VDC' && s.redProbe === 'DC24_SAFE') || s.faultRepaired,
-          jump: { svc: 'sr1', view: 'pinout', label: 'Open SR1 Pinout' }
+          kind: 'look', title: 'Follow the Safe Power',
+          ask: 'SR1 looks healthy, but the drive shows Sto and M1 is out. What do the drive and M1 both depend on?',
+          nudge: 'SR1 has two outputs: one tells the PLC that it is on, and the other carries power. Find both on its wiring diagram.',
+          how: 'Tap "SR1 Pinout Diagram" and compare contacts 13–14 and 23–24.',
+          targetHw: 'sr1', jump: JUMP_SR1,
+          means: 'Contact 23–24 only tells the PLC that SR1 is on. Contact 13–14 carries the real 24 V to the drive and to M1. A green light does not prove that 13–14 is passing power.',
+          check: sr1Pinout
         },
         {
-          title: 'Verify +24V Entering SR1 Pin 13 (FU4)',
-          text: 'Set DMM to V⎓, tap Blk→0V, and probe FU4 +24V (feeds SR1 Pin 13) → reads 24.10 VDC.',
-          why: 'Proves power IS available on the input side (pin 13) of SR1\'s safe output contact.',
+          kind: 'read', title: 'Check What Goes In',
+          ask: 'Is 24 V reaching the input side of that contact?',
+          nudge: 'Terminal 13 is fed straight from a fuse. Which one?',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on FU4 +24V.',
           targetNode: 'FU4_LOAD',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'FU4_LOAD' && s.blackProbe === 'DC0_COM'
+          means: '24 V is available at the input side of the contact. Now check the other side.',
+          check: () => reads('VDC', 'FU4_LOAD', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Probe SR1 Pin 14 / TB1-05 (+24V SAFE)',
-          text: 'Move Red probe to TB1-05 (+24V SAFE, pulsing cyan) → reads 0.00 VDC even though SR1 OUT is green!',
-          why: '24V on pin 13 and 0V on pin 14 while SR1 is latched proves a failed internal safety output contact inside Guardmaster SR1.',
+          kind: 'read', title: 'Check What Comes Out',
+          ask: 'Does 24 V come out of the contact while SR1 is on?',
+          nudge: 'Terminal 14 is wired to TB1. Sheet 2 calls it +24V SAFE.',
+          how: 'Leave Black on 0V COM and move Red to TB1-05.',
           targetNode: 'DC24_SAFE',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'DC24_SAFE'
+          means: 'SR1 says it is on, there is 24 V going in, and nothing comes out. The contact inside the relay is not closing.',
+          check: s => (reads('VDC', ['DC24_SAFE', 'VFD1_STO'], 'DC0_COM', 0, 1, 'FU4_LOAD') && s.sr1Latched) || s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Required before swapping any safety-rated control module.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'The PowerFlex drive', fb: 'Sto means the drive is not getting its safety 24 V. It is reporting the problem, not causing it.' },
+            { t: 'Relay CR1', fb: 'CR1 pulled in. It has no 24 V to pass on.' },
+            { t: 'Contact 13–14 inside SR1', ok: true, fb: 'Power in, relay on, nothing out.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Replace Guardmaster SR1 Module',
-          text: 'Tap SR1 on the panel (select "Bench & Repair") and click "Replace Guardmaster SR1 Module".',
-          why: 'Safety relays are sealed safety-rated units—if an internal force-guided output contact fails, you replace the entire module.',
+          kind: 'fix', title: 'Replace the Relay',
+          ask: 'Repair or replace: which one is right for a safety relay?',
+          nudge: 'It is a sealed, safety-rated part.',
+          how: 'Tap SR1 → "Bench & Repair" → "Replace Guardmaster SR1 Module".',
           targetHw: 'sr1',
+          means: 'You never open up a safety relay. Swap it for the same part, then test every safety device before you hand the machine back.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize, Safety Reset & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4), and press START (PB1).',
-          why: 'Confirm TB1-05 now supplies 24.10 VDC to PowerFlex STO (S1/S2) and through CR1 to run both motors!',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does the drive leave Sto?')
       ],
+
       m3_px1: [
         {
-          title: 'Test PX1 with Metal Target',
-          text: 'Open Conveyor Cell and tap "Hold Metal on PX1". Notice PX1 green power LED is ON, yet amber signal LED and Local:1:I.Data.5 stay OFF.',
-          why: 'Holding a known metal target right in front of an inductive prox immediately rules out mechanical gap/alignment issues.',
-          check: s => (s.activeTab === 'machine' && s.holdMetalTarget) || s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'look', title: 'Give the Sensor Something to See',
+          ask: 'Metal crates are not being kicked off. Does PX1 react to metal at all?',
+          nudge: 'Do not wait for a crate. Hold metal in front of the sensor yourself and watch its lights.',
+          how: 'Open Conveyor Cell, tap "Hold Metal on PX1" and leave it held.',
+          jump: JUMP_CELL,
+          means: 'The green power light is on, but the amber signal light does not come on with metal right in front. The sensor looks powered but is not detecting.',
+          check: s => s.activeTab === 'machine' && s.holdMetalTarget
         },
         {
-          title: 'Verify 24VDC Across Sensor Power Pins (BRN→BLU)',
-          text: 'Set DMM to V⎓. Place Red on PX1-BRN and Black on PX1-BLU (bottom-left of Conveyor Cell) → 24.10 VDC.',
-          why: 'Measuring directly across Brown and Blue proves BOTH the +24V feed and 0V return reach the sensor.',
-          targetNode: 'PX1_BRN',
-          check: s => (s.dmmMode === 'VDC' && ((s.redProbe === 'PX1_BRN' && s.blackProbe === 'PX1_BLU') || (s.redProbe === 'PX1_BLU' && s.blackProbe === 'PX1_BRN'))) || s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'read', title: 'Check Its Power',
+          ask: 'Is PX1 really getting 24 V?',
+          nudge: 'A sensor needs both wires: brown (+24 V) and blue (0 V). One reading can check both.',
+          how: 'Dial on V⎓. Put Red on PX1-BRN and Black on PX1-BLU, on the Conveyor Cell or Sheet 4.',
+          targetNode: 'PX1_BRN', jump: JUMP_CELL,
+          means: '24 V between brown and blue proves both wires at once. The sensor has everything it needs to work.',
+          check: () => reads('VDC', 'PX1_BRN', 'PX1_BLU', 20, 30)
         },
         {
-          title: 'Confirm Dead Signal Output (BLK Wire)',
-          text: 'Tap Blk→0V and probe BLK SIG (TB2-01) while holding metal on PX1 → stays 0.00 VDC!',
-          why: 'Good 24V supply + metal target present + 0V on Black output wire proves the sensor\'s internal PNP output transistor failed.',
+          kind: 'read', title: 'Check Its Signal',
+          ask: 'With metal in front, does it send a signal to the PLC?',
+          nudge: 'The black wire is the signal. Keep the metal there, or 0 V would be normal.',
+          how: 'Keep the metal held. Tap Blk→0V, then put Red on TB2-01.',
           targetNode: 'TB2_01',
-          check: s => (s.dmmMode === 'VDC' && s.redProbe === 'TB2_01') || s.faultRepaired
+          means: 'Good power, metal present, and no signal out. The output inside the sensor has failed.',
+          check: s => s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Prevents shorting the 24V field bus while changing the M12 cordset/sensor.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'The PLC input', fb: 'No signal is reaching the PLC terminal. If you had 24 V on the black wire and the input stayed off, then you would suspect the PLC.' },
+            { t: 'Sensor PX1', ok: true, fb: 'Good power, a target in front, no output.' },
+            { t: 'Fuse FU5', fb: 'FU5 feeds the sensor, and you measured a good 24 V at the sensor.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Replace PX1 Inductive Prox Sensor',
-          text: 'Tap "PX1 ⚙" on the Conveyor Cell and click "Replace 3-Wire PNP Sensor".',
-          why: 'Swapping in an identical 3-wire PNP Normally-Open sensor restores sourcing +24V signals to CompactLogix Local:1:I.Data.5.',
-          targetHw: 'px1',
-          check: s => s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'fix', title: 'Replace the Sensor',
+          ask: 'Replace PX1.',
+          nudge: 'Match the type: 3-wire, PNP, normally open.',
+          how: 'Open Conveyor Cell, tap PX1 → "Replace 3-Wire PNP Sensor".',
+          targetHw: 'px1', jump: JUMP_CELL,
+          means: 'The type matters. An NPN sensor switches the 0 V side, so this PLC input would never see it turn on.',
+          check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Sorting',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1) — watch metal Fe crates cleanly divert!',
-          why: 'Confirms PX1 triggers Local:1:I.Data.5 and SOL1 kicks only metal crates.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Are metal crates kicked off again?')
       ],
+
       m3_pe1_0v: [
         {
-          title: 'Inspect Dark Photoeye PE1',
-          text: 'Open Conveyor Cell tab. Notice PE1\'s LEDs are completely dark even with an empty belt.',
-          why: 'Because PE1 is Light-Operate / Fail-Safe (outputs +24V when beam is clear), losing sensor power looks identical to a blocked belt, latching Jam_Fault in 4 seconds!',
-          check: s => s.activeTab === 'machine' || s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'look', title: 'Look at the Sensor',
+          ask: 'It trips on a jam with an empty belt. What does photoeye PE1 look like?',
+          nudge: 'A jam trip means the PLC lost PE1\'s signal for 4 seconds. Compare its lights with PX1.',
+          how: 'Open Conveyor Cell and look at the lights on PE1.',
+          jump: JUMP_CELL,
+          means: 'PE1 is completely dark. It sends 24 V when the beam is clear, so to the PLC a dead sensor looks the same as a stuck box. PX1 shares the same fuse and is lit, so the fuse is good.',
+          check: s => s.activeTab === 'machine'
         },
         {
-          title: 'Check +24V Wire (The Classic Beginner Trap!)',
-          text: 'Set DMM to V⎓, tap Blk→0V, and probe PE1-BRN → reads 24.10 VDC!',
-          why: 'Many new techs stop here and wrongly assume the sensor has good power—forgetting that electricity needs a complete return path to 0V!',
-          targetNode: 'PE1_BRN',
-          check: s => (s.dmmMode === 'VDC' && s.redProbe === 'PE1_BRN' && s.blackProbe === 'DC0_COM') || s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'read', title: 'Check the Supply Wire',
+          ask: 'Is +24 V reaching PE1?',
+          nudge: 'Brown is the +24 V wire.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on PE1-BRN.',
+          targetNode: 'PE1_BRN', jump: JUMP_CELL,
+          means: 'The brown wire is good. This is where many people stop and blame the sensor. But you measured to the panel\'s 0 V, not to the sensor\'s own 0 V wire. Only half the circuit is proven.',
+          check: () => reads('VDC', 'PE1_BRN', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Measure Directly Across Sensor Power (BRN→BLU)',
-          text: 'Tap Blk (COM) lead, then tap PE1-BLU (keeping Red on PE1-BRN). Notice it reads only 0.60 VDC!',
-          why: 'Because the Blue 0V wire is broken, PE1-BLU floats up to ~23.5V through the sensor\'s electronics—leaving only 0.6V across the sensor! Always check BRN-to-BLU directly.',
-          targetNode: 'PE1_BLU',
-          check: s => (s.dmmMode === 'VDC' && ((s.redProbe === 'PE1_BRN' && s.blackProbe === 'PE1_BLU') || (s.redProbe === 'PE1_BLU' && s.blackProbe === 'DC0_COM'))) || s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'read', title: 'Measure Like the Sensor Does',
+          ask: 'What voltage does the sensor itself actually get?',
+          nudge: 'The sensor sits between its own brown and blue wires. Put the meter there too.',
+          how: 'Leave Red on PE1-BRN and put Black on PE1-BLU.',
+          targetNode: 'PE1_BLU', jump: JUMP_CELL,
+          means: 'The sensor gets almost nothing. Brown is good, so the blue 0 V wire must be open. With no path back to 0 V, blue floats up close to 24 V.',
+          check: s => s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Standard electrical safety before re-terminating field conductors.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'The blue 0 V wire', ok: true, fb: '24 V has a way in and no way back.' },
+            { t: 'Photoeye PE1', fb: 'It cannot work with under 1 V across it. Give it power before you judge it.' },
+            { t: 'Fuse FU5', fb: 'Brown has 24 V, and that comes through FU5.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Re-Terminate PE1 Blue 0V Wire',
-          text: 'Tap "PE1 ⚙" on the Conveyor Cell and click "Re-terminate Blue 0V Wire".',
-          why: 'Reconnects PE1 Pin 3 (Blue) to panel 0V COM, restoring full 24.1V operating voltage across the photoeye.',
-          targetHw: 'pe1',
-          check: s => s.faultRepaired,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'fix', title: 'Repair the Wire',
+          ask: 'Fix PE1\'s 0 V wire.',
+          nudge: 'You can work on it from the sensor.',
+          how: 'Open Conveyor Cell, tap PE1 → "Re-terminate Blue 0V Wire".',
+          targetHw: 'pe1', jump: JUMP_CELL,
+          means: 'Current now has a way back to 0 V. A new sensor would have done nothing here, and that is a common wasted repair.',
+          check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'PE1 stays lit green/amber on an empty belt and Jam_Timer stays at 0 ms.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does it run past the 4 second jam timer?')
       ],
+
       m3_spd_loop: [
         {
-          title: 'Check CompactLogix Analog Input Status',
-          text: 'Open Studio 5000 tab (or check S3:0.0mA on PLC1). Spd_Lost (< 2mA) is blocking Sys_Ready!',
-          why: 'Industry uses 4–20mA (a "live zero") specifically so the PLC can tell the difference between 0% speed (4.0 mA) and a broken wire (0.0 mA)!',
-          check: s => s.activeTab === 'ladder' || s.faultRepaired,
-          jump: { tab: 'ladder', label: 'Open Studio 5000' }
+          kind: 'look', title: 'Ask the PLC What It Sees',
+          ask: 'Fault light on, speed stuck at 0. What is the speed signal at the PLC?',
+          nudge: 'The speed comes in as 4–20 mA. Find the live value and check Rung 0.',
+          how: 'Open the Studio 5000 tab. Read the mA value at the top and look at Spd_Lost on Rung 0.',
+          jump: JUMP_PLC,
+          means: 'It reads 0 mA. Zero speed would be 4 mA, never 0. That is the point of 4–20 mA: 0 means the signal is lost, not that the speed is set low.',
+          check: s => s.activeTab === 'ladder'
         },
         {
-          title: 'Check the Loop With DC Volts',
-          text: 'Keep the DMM on V⎓. Put Red on TB2-08 (+) and Black on TB2-09 (−) → reads the full 24.10 VDC! A healthy loop would read only 1–5 V here (3.5 V at 14 mA).',
-          why: 'These terminals sit across the PLC card\'s 250 Ω input, so V = I × R turns 4–20 mA into 1–5 V. Seeing full supply voltage means no current is flowing: the loop is open. A meter in mA must go in SERIES, which means lifting a wire. Placed across these two terminals it would be in parallel and carry the current around the card.',
+          kind: 'read', title: 'Check the Loop',
+          ask: 'What voltage is across the PLC\'s analog input, and what should it be?',
+          nudge: 'The input is a 250 Ω resistor, so 4–20 mA through it makes 1–5 V. You can read that without lifting a wire. mA mode would need the meter in series.',
+          how: 'Dial on V⎓. Put Red on TB2-08 and Black on TB2-09.',
           targetNode: 'TB2_08',
-          check: s => s.diagnosedFault || s.faultRepaired
+          means: 'A healthy loop shows 1–5 V here (3.5 V at 14 mA). You got the full 24 V. Voltage is there but no current is flowing, so the loop is open at this end.',
+          check: s => s.diagnosedFault
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'De-energizing before re-landing analog shielded wires avoids shorting the transmitter supply.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What is wrong?',
+          opts: [
+            { t: 'The speed pot is turned down', fb: 'Turned all the way down it still sends 4 mA, which would read 1 V here.' },
+            { t: 'The PowerFlex drive', fb: 'The drive is only following the PLC, and the PLC is not getting a speed signal.' },
+            { t: 'A broken connection in the loop', ok: true, fb: 'Full voltage and no current is what an open circuit looks like.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Re-Terminate Broken TB2-08 Loop Wire',
-          text: 'Tap the "4–20mA ⚙" header on TB2 and click "Strip & Re-terminate TB2-08 Wire".',
-          why: 'Restores the 14.0 mA speed reference (~37.5 Hz) into CompactLogix Local:3:I.Ch0Data.',
+          kind: 'fix', title: 'Repair the Loop',
+          ask: 'Repair the loop wiring at TB2.',
+          nudge: 'The bad connection is at TB2-08.',
+          how: 'Tap the "4–20mA" header on TB2 → "Strip & Re-terminate TB2-08 Wire".',
           targetHw: 'tb2_analog',
+          means: 'The loop is one path from end to end. One bad connection anywhere takes the whole signal to 0 mA.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'Confirms Spd_Lost clears and PowerFlex ramps smoothly to 37.5 Hz.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does the drive follow the speed signal?')
       ],
+
       m4_vfd_di2: [
         {
-          title: 'Verify 24V Leaving CR1 Contact (Pin 14)',
-          text: 'CR1 and M1 are already pulled in while VFD1 sits at rdy (so STO is OK!). Set DMM to V⎓, tap Blk→0V, and probe CR1-14 → 24.10 VDC!',
-          why: 'Since M1 is running from the same CR1-14 contact, probing CR1-14 confirms the relay is sending 24V out—narrowing the fault to the wire feeding VFD1.',
+          kind: 'read', title: 'Use What Already Works',
+          ask: 'MTR2 runs but the main drive sits at rdy. Both start from relay CR1. Is CR1 sending out 24 V?',
+          nudge: 'The drive says rdy, so its 480 V and safety inputs are fine. It is waiting for a start signal. CR1\'s output is pin 14.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on CR1-14.',
           targetNode: 'CR1_NO_OUT',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'CR1_NO_OUT' && s.blackProbe === 'DC0_COM'
+          means: 'CR1 is doing its job. M1 gets its 24 V from this same point and it runs. So the problem is only on the drive\'s side of the split.',
+          check: () => reads('VDC', 'CR1_NO_OUT', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Check PowerFlex Term 02 (Start Input)',
-          text: 'Move Red probe to VFD-T02 (pulsing cyan under PowerFlex 525) → reads 0.00 VDC!',
-          why: '24.10V at CR1-14 and 0.00V at the other end of the same wire (VFD1 Term 02) is 100% proof of an open wire or loose ferrule.',
+          kind: 'read', title: 'Check the Other End',
+          ask: 'Does the start signal arrive at the drive?',
+          nudge: 'Sheet 3 shows which drive terminal the start wire lands on.',
+          how: 'Leave Black on 0V COM and move Red to VFD-T02.',
           targetNode: 'VFD1_DI2',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'VFD1_DI2'
+          means: 'One wire has 24 V at one end and 0 V at the other. The wire or one of its connections is open.',
+          check: s => reads('VDC', 'VFD1_DI2', 'DC0_COM', 0, 1, 'CR1_NO_OUT') || s.diagnosedFault
         },
         {
-          title: 'De-Energize, Apply LOTO & Wait for DC Bus Discharge!',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Then wait for the PowerFlex DC bus to bleed below 50 VDC.',
-          why: '480V VFDs store lethal ~650 VDC inside their DC bus capacitors even after DISC1 is locked OFF. Always wait the nameplate discharge time (5 min real / ~5s sim) and verify <50 VDC!',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified && s.vfdBusVolts < 50) || s.faultRepaired
+          kind: 'call', ask: 'What failed?',
+          opts: [
+            { t: 'The drive', fb: 'It says rdy: it is waiting to be told to start, and nobody is telling it.' },
+            { t: 'The start wire to terminal 02', ok: true, fb: '24 V at one end and 0 V at the other.' },
+            { t: 'Relay CR1', fb: 'CR1-14 has 24 V, and M1 runs from it.' }
+          ]
         },
+        lotoStep({
+          bus: true,
+          ask: 'You are about to work on drive terminals. Lock it out, prove it is dead, and let the drive bleed down.',
+          means: 'A drive holds about 650 VDC in its capacitors after the power is off, enough to kill. On a real drive, wait the time on the label and then measure the DC bus. Never trust the time alone.',
+          check: s => !s.disc1On && s.lotoApplied && s.deadVerified && s.vfdBusVolts < 50
+        }),
         {
-          title: 'Re-Terminate Start Wire to Term 02',
-          text: 'Tap the PowerFlex 525 VFD (verify DC BUS SAFE <50 VDC) and click "Re-terminate Wire to Term 02".',
-          why: 'Reconnects the +24V_SAFE Run Enable signal so PowerFlex transitions from rdy to RUN.',
+          kind: 'fix', title: 'Repair the Wire',
+          ask: 'Fix the start wire at the drive.',
+          nudge: 'Work on it at the drive end.',
+          how: 'Tap the PowerFlex 525 → "Re-terminate Wire to Term 02".',
           targetHw: 'vfd1',
+          means: 'The start signal can reach the drive again. Vibration loosens drive terminals over time, so check the others while you are in there.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'Confirm PowerFlex ramps to 37.5 Hz alongside MTR2.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does the main belt start with MTR2?')
       ],
+
       m4_loose_cr1: [
         {
-          title: 'Confirm 24V Leaving PLC Output Local:2:O.Data.0',
-          text: 'PLC O.0 is ON, yet CR1 stays open. Set DMM to V⎓, tap Blk→0V, and probe TB1-20 → 24.10 VDC.',
-          why: 'Proves the 1769-OB16 output card is delivering full supply voltage to terminal strip TB1-20.',
+          kind: 'read', title: 'Check What Goes In',
+          ask: 'The PLC output is on but CR1 will not pull in. Is 24 V leaving the PLC?',
+          nudge: 'Sheet 3 shows the terminal between the PLC output and CR1.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on TB1-20.',
           targetNode: 'TB1_20',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'TB1_20' && s.blackProbe === 'DC0_COM'
+          means: 'The PLC is sending a full 24 V. This is where the operator stopped. It proves the start of the wire, not the end.',
+          check: () => reads('VDC', 'TB1_20', 'DC0_COM', 20, 30)
         },
         {
-          title: 'Check Voltage Right at CR1 Coil A1',
-          text: 'Move Red probe to CR1-A1 → voltage sags to 10.71 VDC!',
-          why: 'By Ohm\'s Law (V = I × R), a loose/oxidized terminal acts like a resistor in series with the coil, stealing half the voltage under load so the relay can\'t pull in!',
+          kind: 'read', title: 'Check Where It Is Used',
+          ask: 'How much of that 24 V does the coil actually get?',
+          nudge: 'Measure right at the coil, not at the terminal strip.',
+          how: 'Leave Black on 0V COM and move Red to CR1-A1.',
           targetNode: 'CR1_A1',
-          check: s => s.dmmMode === 'VDC' && s.redProbe === 'CR1_A1' && s.blackProbe === 'DC0_COM'
+          means: 'Only about 11 V arrives. The coil needs most of its 24 V to pull in. It is not an open wire, because that would read 0 V. Something along the way is using up the rest.',
+          check: s => reads('VDC', 'CR1_A1', 'DC0_COM', 5, 17) || s.diagnosedFault
         },
         {
-          title: 'Measure Voltage Drop Directly Across the Connection',
-          text: 'Put Red on TB1-20 and Black on CR1-A1 → reads 13.39 VDC lost across a single wire/lug!',
-          why: 'A good wire & tight terminal drops < 0.1 VDC under load. Measuring voltage drop directly across two ends of a wire is the fastest way to catch loose connections.',
+          kind: 'read', title: 'Find the Missing Volts',
+          ask: 'Where did the other 13 V go?',
+          nudge: 'Measure from one end of the connection to the other. A good wire should lose almost nothing.',
+          how: 'Put Red on TB1-20 and Black on CR1-A1.',
           targetNode: 'TB1_20',
-          check: s => (s.dmmMode === 'VDC' && ((s.redProbe === 'TB1_20' && s.blackProbe === 'CR1_A1') || (s.redProbe === 'CR1_A1' && s.blackProbe === 'TB1_20'))) || s.faultRepaired
+          means: 'Over 13 V is lost in one short connection. A good one loses less than about 0.1 V. That is resistance where there should be none: a loose or dirty terminal.',
+          check: () => reads('VDC', 'TB1_20', 'CR1_A1', 5, 20)
         },
         {
-          title: 'De-Energize & Apply LOTO',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC.',
-          why: 'Prevents accidental shorts to adjacent terminals while tightening screws.',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || s.faultRepaired
+          kind: 'call', ask: 'What is wrong?',
+          opts: [
+            { t: 'A bad connection at CR1-A1', ok: true, fb: 'It passes some current, but not enough to work the coil.' },
+            { t: 'The CR1 coil', fb: 'The coil never got a full 24 V, so you cannot blame it yet.' },
+            { t: 'The PLC output', fb: 'TB1-20 has a full 24 V, so the output is fine.' }
+          ]
         },
+        lotoStep(),
         {
-          title: 'Clean & Torque CR1-A1 Terminal Screw',
-          text: 'Tap CR1 on the panel and click "Clean & Torque CR1-A1 Screw".',
-          why: 'Drops terminal resistance from 350 Ω back down to 0.2 Ω so CR1 gets full 24.1 VDC.',
+          kind: 'fix', title: 'Fix the Connection',
+          ask: 'Repair the bad connection.',
+          nudge: 'The relay itself is fine. Look at the screw.',
+          how: 'Tap CR1 → "Clean & Torque CR1-A1 Screw".',
           targetHw: 'cr1',
+          means: 'A loose connection only shows up under load. With no current flowing it can read a perfect 24 V, so measure with the circuit trying to work.',
           check: s => s.faultRepaired
         },
-        {
-          title: 'Re-Energize & Verify Run',
-          text: 'Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) and START (PB1).',
-          why: 'Confirms CR1 pulls in crisply and runs both MTR1 and MTR2.',
-          targetHw: 'disc1',
-          check: s => s.ticketClosed
-        }
+        runStep('Bring it back. Does CR1 pull in firmly?')
       ],
+
       m4_vfd_f007: [
         {
-          title: 'Inspect Conveyor for Mechanical Jam',
-          text: 'PowerFlex 525 is flashing F007 (Motor Overload). Open Conveyor Cell tab to check the belt before hitting reset!',
-          why: 'F007 means the motor drew excessive current trying to turn a stalled load. Always find the mechanical cause BEFORE clearing a VFD overload trip.',
-          check: s => s.activeTab === 'machine' || !s.beltJammed,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'look', title: 'Find Out Why',
+          ask: 'The drive shows F007, motor overload. What made the motor work so hard?',
+          nudge: 'The operator heard a groan. Go and look before you clear anything.',
+          how: 'Open the Conveyor Cell tab and look along the main belt.',
+          jump: JUMP_CELL,
+          means: 'A crate is wedged in the main belt. The motor could not turn it, so the drive shut down to protect the motor.',
+          check: s => s.activeTab === 'machine'
         },
         {
-          title: 'De-Energize & Apply LOTO Before Clearing Jam!',
-          loto: true,
-          text: 'Set DMM to V~ and put the leads on DISC-OUT L1 and DISC-OUT L2: 480.0 VAC proves the meter. Leave them there, tap DISC1 OFF, click "Apply LOTO Padlock", and confirm it drops to 0.0 VAC. Only then is it safe to reach into the conveyor.',
-          why: 'OSHA 1910.147: Never reach into a jammed belt while DISC1 is live—an accidental reset or remote command could start the belt immediately!',
-          targetHw: 'disc1',
-          check: s => (!s.disc1On && s.lotoApplied && s.deadVerified) || !s.beltJammed
+          kind: 'read', title: 'See What the PLC Sees',
+          ask: 'How does the PLC know the drive has faulted?',
+          nudge: 'The drive has a "healthy" contact wired to a PLC input. Sheet 2 shows which terminal.',
+          how: 'Dial on V⎓, tap Blk→0V, then put Red on TB1-15.',
+          targetNode: 'TB1_15',
+          means: '0 V here means "not healthy". The contact opens on a fault, and also if the drive loses power or the wire breaks. Any failure stops the line, which is the safe way to wire it.',
+          check: () => reads('VDC', 'TB1_15', 'DC0_COM', 0, 1, 'FU3_LOAD')
         },
         {
-          title: 'Clear Wedged Crate Under LOTO',
-          text: 'With DISC1 locked OFF, tap the pulsing red BELT JAMMED! crate on Conveyor Cell and click "Remove Wedged Crate (LOTO Req)".',
-          why: 'Frees the drive roller so MTR1 draws normal running amps (~4.2A) instead of locked-rotor current.',
-          targetHw: 'belt_jam',
-          check: s => !s.beltJammed,
-          jump: { tab: 'machine', label: 'Open Conveyor Cell' }
+          kind: 'call', ask: 'What is the right move?',
+          opts: [
+            { t: 'Clear F007 and restart', fb: 'The crate is still wedged, so it would trip again and heat the motor.' },
+            { t: 'Replace the drive', fb: 'It did its job by tripping.' },
+            { t: 'Lock out, clear the crate, then clear the fault', ok: true, fb: 'Fix the cause, then the symptom.' }
+          ]
+        },
+        lotoStep({ ask: 'Your hands are about to go into the conveyor. Lock it out and prove it is dead.' }),
+        {
+          kind: 'fix', title: 'Clear the Jam',
+          ask: 'Remove the wedged crate.',
+          nudge: 'The jam banner on the Conveyor Cell can be tapped.',
+          how: 'Open Conveyor Cell, tap the red BELT JAMMED! banner → "Remove Wedged Crate (LOTO Req)".',
+          targetHw: 'belt_jam', jump: JUMP_CELL,
+          means: 'The cause is gone. The drive will still show F007 when power comes back, because it remembers the trip until someone clears it.',
+          check: s => !s.beltJammed
         },
         {
-          title: 'Restore Power & Clear PowerFlex Fault F007',
-          text: 'Remove LOTO, turn DISC1 ON, tap PowerFlex 525 (VFD1), and click "Press Keypad CLR FLT".',
-          why: 'Resets the drive\'s fault relay (R1–R2), restoring 24V to TB1-15 so CompactLogix sees Local:1:I.Data.7 (VFD_Hlthy) = 1.',
+          kind: 'fix', title: 'Clear the Drive Fault',
+          ask: 'Restore power and clear the fault on the drive.',
+          nudge: 'The keypad only works with power on, so your padlock has to come off first.',
+          how: 'Click "Remove LOTO Padlock", tap DISC1 ON, tap the PowerFlex 525 → "Press Keypad CLR FLT".',
           targetHw: 'vfd1',
-          check: s => state.disc1On && !state.lotoApplied && !s.vfdFault
+          means: 'With the fault cleared, the healthy contact closes and the PLC gets its 24 V back on TB1-15.',
+          check: s => s.disc1On && !s.lotoApplied && !s.vfdFault
         },
-        {
-          title: 'Safety Reset, Start & Verify Smooth Acceleration',
-          text: 'Press SAFE RST (PB4) to restore STO, then press START (PB1) and watch PowerFlex ramp cleanly to 37.5 Hz!',
-          why: 'Verifies normal current draw and healthy sorting with no repeat F007 trip.',
-          check: s => s.ticketClosed
-        }
+        runStep('Does it run without tripping again?', 'Press SAFE RST, then START, and let it run for a couple of seconds.')
       ]
     };
 
+    // Shown after the ticket closes, in both modes
+    const LESSONS = {
+      m1_fu2: 'When half a panel is dead, use what still works. The lit drive proved 480 V was good, so you could start at 120 V. Then move one part at a time until the voltage disappears.',
+      m1_fu5: 'When several things die together, look for what they share. The jam alarm was real to the PLC, but the cause was a fuse, not a box.',
+      m1_short: 'Low voltage and no voltage are different faults. No voltage usually means something is open. Low voltage on a supply usually means something is pulling too much.',
+      m2_estop: 'Read the safety relay\'s lights first, because they split the problem for free. And a button that looks right from the front can still have a failed contact behind it.',
+      m2_cr1coil: 'If a part gets the right voltage and does nothing, suspect the part. If it does not get the voltage, suspect what is feeding it.',
+      m2_ol1: 'An overload trip is a message, not the fault. Find what overloaded the motor before you press reset.',
+      m2_gs1: '"The door is shut" and "the switch is closed" are two different facts. Trust the meter, then go and look up close.',
+      m2_sr1_reset: 'Some signals only exist for a moment. Measure them while they are supposed to be there, or 0 V tells you nothing.',
+      m2_sr1_out: 'A light tells you what a part thinks it is doing. The meter tells you what it is really doing.',
+      m3_px1: 'For any 3-wire sensor: check power between brown and blue, give it a target, then check black. Three checks tell you if it is the sensor, the wiring or the PLC.',
+      m3_pe1_0v: 'Voltage to panel 0 V only proves the + wire. Measure across the part itself, because a missing return is invisible any other way.',
+      m3_spd_loop: 'On a 4–20 mA loop, 0 mA always means trouble. Voltage across the input shows it quickly without breaking the loop.',
+      m4_vfd_di2: 'When two things share a source and only one works, the source is good. Go straight to the part they do not share.',
+      m4_loose_cr1: 'Having 24 V at the terminal strip does not mean having 24 V at the load. Measure at the part, while it is trying to work, and then measure across the connection.',
+      m4_vfd_f007: 'A drive fault code tells you what the drive felt, not what caused it. Look at the machine before you clear the code.'
+    };
+
+    // -------------------------------------------------------------------------
+    // READING EXPLAINER: says what whatever is on the meter means, right or wrong probe
+    // -------------------------------------------------------------------------
+    // from = next point upstream, via = what sits between, only = when it is supposed to be live
+    const cr1In = { only: s => s.cr1Energized, onlyTxt: 'while relay CR1 is pulled in' };
+    const m1In = { only: s => s.m1Energized, onlyTxt: 'while contactor M1 is pulled in' };
+    const PATHS = {
+      DISC1_LOAD_L1: { from: 'DISC1_LINE_L1', via: 'disconnect DISC1' },
+      DISC1_LOAD_L2: { from: 'DISC1_LINE_L2', via: 'disconnect DISC1' },
+      CB1_LOAD_L1: { from: 'DISC1_LOAD_L1', via: 'breaker CB1' },
+      CB1_LOAD_L2: { from: 'DISC1_LOAD_L2', via: 'breaker CB1' },
+      CB2_LOAD_L1: { from: 'DISC1_LOAD_L1', via: 'breaker CB2' },
+      CB2_LOAD_L2: { from: 'DISC1_LOAD_L2', via: 'breaker CB2' },
+      M1_T1: { from: 'CB1_LOAD_L1', via: 'contactor M1', ...m1In },
+      M1_T2: { from: 'CB1_LOAD_L2', via: 'contactor M1', ...m1In },
+      CPT1_X1: { from: 'CB2_LOAD_L1', via: 'transformer CPT1' },
+      FU2_LOAD: { from: 'CPT1_X1', via: 'fuse FU2' },
+      PS1_POS: { from: 'FU2_LOAD', via: 'power supply PS1' },
+      FU3_LOAD: { from: 'PS1_POS', via: 'fuse FU3' },
+      FU4_LOAD: { from: 'PS1_POS', via: 'fuse FU4' },
+      FU5_LOAD: { from: 'PS1_POS', via: 'fuse FU5' },
+      TB2_03: { from: 'FU5_LOAD', via: 'the wire from FU5' },
+      PX1_BRN: { from: 'TB2_03', via: 'the brown wire to PX1' },
+      PE1_BRN: { from: 'TB2_03', via: 'the brown wire to PE1' },
+      ESTOP_OUT: { from: 'FU4_LOAD', via: 'the E-stop contact (PB3)', only: s => !s.estopPressed, onlyTxt: 'while the E-stop is pulled out' },
+      GUARD_OUT: { from: 'FU4_LOAD', via: 'the guard switch (GS1)', only: s => s.guardClosed, onlyTxt: 'while the guard gate is closed' },
+      SR1_S34: { from: 'FU4_LOAD', via: 'the reset button circuit (PB4)', only: s => s.pbResetHeld, onlyTxt: 'while SAFE RST is held in' },
+      DC24_SAFE: { from: 'FU4_LOAD', via: 'SR1 contact 13–14', only: s => s.sr1Latched, onlyTxt: 'while SR1 is on (OUT light green)' },
+      VFD1_STO: { from: 'DC24_SAFE', via: 'the safety wire to the drive', only: s => s.sr1Latched, onlyTxt: 'while SR1 is on (OUT light green)' },
+      TB1_10: { from: 'FU3_LOAD', via: 'SR1 contact 23–24', only: s => s.sr1Latched, onlyTxt: 'while SR1 is on (OUT light green)' },
+      TB1_11: { from: 'FU3_LOAD', via: 'the STOP button contact', only: s => !s.pbStopHeld, onlyTxt: 'while STOP is not pressed' },
+      TB1_12: { from: 'FU3_LOAD', via: 'the START button', only: s => s.pbStartHeld, onlyTxt: 'while START is held in' },
+      TB1_15: { from: 'FU3_LOAD', via: 'the drive\'s "healthy" contact', off: '0 V here means the drive is reporting "not healthy": it has a fault, or it has no power. Look at its display.' },
+      TB1_16: { from: 'FU3_LOAD', via: 'overload contact 97–98',
+        on: '24 V here is bad news. This contact closes when overload OL1 trips, so the motor on M1 was working too hard.', onTone: 'bad',
+        off: '0 V is the healthy reading here. This contact only closes when overload OL1 trips.', offTone: 'good' },
+      TB1_20: { from: 'FU4_LOAD', via: 'PLC output O.0', only: s => s.plcOut.cmdRun, onlyTxt: 'while the PLC is telling the conveyor to run' },
+      TB1_21: { from: 'FU4_LOAD', via: 'PLC output O.1', only: s => s.plcOut.cmdDivert, onlyTxt: 'for a moment, when the PLC fires the diverter' },
+      CR1_A1: { from: 'TB1_20', via: 'the connection at CR1-A1', only: s => s.plcOut.cmdRun, onlyTxt: 'while the PLC is telling the conveyor to run' },
+      CR1_NO_OUT: { from: 'DC24_SAFE', via: 'the CR1 contact', ...cr1In },
+      VFD1_DI2: { from: 'CR1_NO_OUT', via: 'the start wire to the drive', ...cr1In },
+      M1_A1: { from: 'CR1_NO_OUT', via: 'overload contact 95–96', ...cr1In },
+      CR2_NO_OUT: { from: 'DC24_SAFE', via: 'the CR2 contact', only: s => s.cr2Energized, onlyTxt: 'while relay CR2 is pulled in' },
+      TB2_01: { from: 'PX1_BRN', via: 'sensor PX1', only: s => s.metalAtPx1, onlyTxt: 'while metal is in front of PX1',
+        on: '24 V means PX1 is seeing metal and telling the PLC.',
+        off: 'Metal is in front of PX1 and there is no signal. If PX1 has 24 V between brown and blue, the sensor is bad.' },
+      TB2_02: { from: 'PE1_BRN', via: 'photoeye PE1',
+        on: '24 V means the beam is clear. PE1 is on when it sees light.',
+        off: '0 V means the beam is blocked, or PE1 has no power. The PLC cannot tell the difference, so check PE1\'s lights and its brown-to-blue voltage.' }
+    };
+
+    function isDownstream(k, of) {
+      for (let n = PATHS[k] && PATHS[k].from; n; n = PATHS[n] && PATHS[n].from) if (n === of) return true;
+      return false;
+    }
+    function pathDepth(k) {
+      let d = 0;
+      for (let n = PATHS[k] && PATHS[k].from; n; n = PATHS[n] && PATHS[n].from) d += 1;
+      return d;
+    }
+    // Everything between two points on the same path
+    function viaBetween(up, down) {
+      const parts = [];
+      for (let n = down; n && n !== up; n = PATHS[n].from) parts.unshift(PATHS[n].via);
+      return parts.length > 2 ? 'something between them' : parts.join(' or ');
+    }
+
+    // Points the learner has personally seen live since the power last changed
+    function powerSignature() {
+      const f = state.fuses;
+      return [state.disc1On, state.cb1On, state.cb2On, f.fu2.installed, f.fu3.installed, f.fu4.installed, f.fu5.installed, state.faultRepaired].join();
+    }
+    function rememberLivePoint() {
+      const sig = powerSignature();
+      if (state.seenLive.sig !== sig) state.seenLive = { sig, pts: {} };
+      if (!state.meterTouched) return;
+      const m = state.dmmMode;
+      if (m !== 'VDC' && m !== 'VAC') return;
+      if (meterNumber() < (m === 'VDC' ? 18 : 100)) return;
+      const refs = ['DC0_COM', 'CPT1_X2', 'PX1_BLU'];
+      const { redProbe: r, blackProbe: b } = state;
+      if (refs.includes(b)) state.seenLive.pts[r] = true;
+      else if (refs.includes(r)) state.seenLive.pts[b] = true;
+      else if (NODES[r].phase && NODES[b].phase && NODES[r].phase !== NODES[b].phase) { state.seenLive.pts[r] = true; state.seenLive.pts[b] = true; }
+    }
+
+    function explainReading() {
+      const s = state;
+      const say = (tone, text) => ({ tone, text });
+      if (!s.meterTouched) return say('info', 'Take a reading and this line will tell you what it means. You can probe anything, in any order.');
+      const m = s.dmmMode;
+      const r = s.redProbe, b = s.blackProbe;
+      const rn = NODES[r], bn = NODES[b];
+      const name = k => NODES[k].short;
+      if (m === 'OFF') return say('info', 'The meter is off.');
+      if (r === b) return say('warn', 'Both leads are on the same terminal, so this reading tells you nothing. Move one of them.');
+
+      if (m === 'MA') {
+        if (s.mAFuseBlown) return say('bad', 'You blew the meter\'s fuse. In mA mode the meter is almost a straight wire, so putting it across a voltage shorts that voltage out.');
+        if (s.dmmDisplay.sub.startsWith('PARALLEL')) return say('warn', 'The meter is in parallel, so the current goes through it instead of the PLC card. To measure mA you lift a wire and put the meter in series. Here, V⎓ is the easier check.');
+        return say('info', 'mA mode only works in series, with the current flowing through the meter. Use V⎓ or V~ to look for voltage.');
+      }
+
+      if (m === 'OHM' || m === 'CONT') {
+        if (s.dmmDisplay.liveErr) return say('bad', 'This circuit is live. The meter uses its own battery to measure ohms, so live voltage gives a false number and can damage it. Lock out first, or test the part on the bench.');
+        const ohms = meterNumber();
+        if (rn.domain === 'BENCH' && bn.domain === 'BENCH') {
+          const part = s.selectedSvc;
+          if (/^fu/.test(part || '')) return ohms < 5
+            ? say('good', 'Close to 0 Ω: this fuse is good.')
+            : say('bad', '0.L means open: there is no path through this fuse. It is blown.');
+          if (part === 'cr1') return Number.isFinite(ohms)
+            ? say('good', 'About 280 Ω is right for this coil. The coil is good.')
+            : say('bad', '0.L means the wire inside the coil is broken. A good coil here reads about 280 Ω.');
+          if (part === 'pb3') return ohms < 5
+            ? say('good', 'Close to 0 Ω: this contact is closed, as it should be with the button pulled out.')
+            : (s.estopPressed ? say('info', '0.L is normal while the E-stop is pressed in. Pull it out and test again.')
+              : say('bad', '0.L with the button pulled out: this normally closed contact should be closed, and it is open.'));
+          return say('info', 'There is no part on the bench to measure.');
+        }
+        if (rn.domain === 'BENCH' || bn.domain === 'BENCH') return say('warn', 'One lead is on the bench and the other is in the panel. Put both on the same thing.');
+        const pair = [r, b];
+        if (pair.includes('TB2_08') && pair.includes('TB2_09')) return Number.isFinite(ohms)
+          ? say('good', '250 Ω is the PLC card\'s input resistor, so the wiring on this end is good.')
+          : say('bad', '0.L: you should see the PLC card\'s 250 Ω here. The connection to the card is open.');
+        const blu = pair.find(k => k === 'PX1_BLU' || k === 'PE1_BLU');
+        if (blu && pair.includes('DC0_COM')) return ohms < 5
+          ? say('good', 'Close to 0 Ω: this sensor\'s 0 V wire is good.')
+          : say('bad', 'This should be close to 0 Ω. The sensor\'s blue 0 V wire is open.');
+        const down = isDownstream(r, b) ? r : (isDownstream(b, r) ? b : null);
+        if (down && NODES[r].domain === NODES[b].domain) {
+          const up = down === r ? b : r;
+          const via = viaBetween(up, down);
+          const p = PATHS[down];
+          if (ohms < 5) return say('good', `Close to 0 Ω: the path through ${via} is good.`);
+          if (p.only && !(up === 'TB1_20' && down === 'CR1_A1') && !p.only(s)) return say('info', `No direct path, which is normal right now. It only closes ${p.onlyTxt}.`);
+          if (!Number.isFinite(ohms)) return say('bad', `0.L means open: there is no path through ${via}.`);
+          return say('warn', `A good connection reads close to 0 Ω. This much resistance means ${via} is open or making bad contact.`);
+        }
+        const hot = pair.find(k => k !== 'DC0_COM');
+        if (pair.includes('DC0_COM') && NODES[hot].domain === 'DC24' && ohms < 5) return say('bad', 'Close to 0 Ω between +24 V and 0 V is a dead short. Find it before you put power back on.');
+        if (pair.includes('DC0_COM') && (hot === 'CR1_A1' || hot === 'TB1_20')) return ohms < 400
+          ? say('good', 'This is about right for the CR1 coil (280 Ω).')
+          : say('bad', 'You should see the CR1 coil here, about 280 Ω. This is too high.');
+        if (!Number.isFinite(ohms)) return say('info', '0.L means there is no path between these two points. That only points to a fault if they are supposed to be connected.');
+        return say('info', 'You are measuring everything connected between these points at once. It is not a dead short and it is not open. To judge one part, pull it to the bench.');
+      }
+
+      // Voltage
+      const ac = m === 'VAC';
+      const val = meterNumber();
+      const pair = [r, b];
+      const isAc = k => NODES[k].domain === 'AC480' || NODES[k].domain === 'AC120';
+      if (rn.domain === 'BENCH' || bn.domain === 'BENCH') return say('info', 'The bench has no voltage. Use Ω to test a part there.');
+      if (!ac && s.dmmDisplay.sub.startsWith('AC PRESENT')) return say('warn', 'This 0 is not real. There is AC here, and the meter is set to DC. Turn the dial to V~.');
+      if (ac && s.dmmDisplay.sub.startsWith('DC PRESENT')) return say('warn', 'This 0 is not real. There is DC here, and the meter is set to AC. Turn the dial to V⎓.');
+      if (ac && !pair.some(k => isAc(k) && k !== 'CPT1_X2')) return say('info', 'There is no AC to find here. These points are part of the 24 VDC system, so use V⎓.');
+      const rev = !ac && parseFloat(s.dmmDisplay.value) < -0.5 ? ' (The minus sign just means your leads are swapped.)' : '';
+      const refs = ac ? ['CPT1_X2', 'DC0_COM'] : ['DC0_COM', 'PX1_BLU'];
+
+      if (!ac) {
+        if (isAc(r) || isAc(b)) {
+          return say('info', s.disc1On ? 'These points are not on the same DC circuit, so this reading tells you nothing.' : 'The panel is off. To prove these points are dead, use V~, because they carry AC.');
+        }
+        if (pair.includes('TB2_08') && (pair.includes('TB2_09') || pair.includes('DC0_COM'))) {
+          if (val > 20) return say('bad', `Full supply voltage. A working loop shows 1–5 V here, so no current is flowing: the loop is open.${rev}`);
+          if (val >= 0.95) return say('good', `1–5 V is healthy. ${val.toFixed(2)} V across 250 Ω is ${(val * 4).toFixed(1)} mA.${rev}`);
+          return say(s.disc1On ? 'bad' : 'info', s.disc1On ? 'Under 1 V means less than 4 mA. The loop has no supply.' : 'The panel is off, so the loop has no power.');
+        }
+        const sensor = ['PX1', 'PE1'].find(x => pair.includes(`${x}_BRN`) && pair.includes(`${x}_BLU`));
+        if (sensor) {
+          if (val >= 20) return say('good', `${sensor} has a good supply. This one reading proves both its brown and blue wires.${rev}`);
+          if (!s.disc1On) return say('info', 'The panel is off, so the sensor has no power.');
+          return say('bad', `${sensor} is not getting its supply, so it cannot work. One of its two wires has a problem. Measure brown to 0V COM: if that reads 24 V, the blue wire is open.`);
+        }
+        const blu = pair.find(k => k === 'PE1_BLU' || k === 'PX1_BLU');
+        if (blu && pair.includes('DC0_COM')) return val < 1
+          ? say('good', 'Blue is the 0 V wire, so 0 V to common is right.' + (s.disc1On ? '' : ' With the panel off, though, it proves nothing.'))
+          : say('bad', 'Blue should sit at 0 V. Voltage here means it has lost its path back to 0V COM: the blue wire is open.');
+      }
+
+      // One point against its reference, or 480 V phase to phase
+      const phasePair = rn.phase && bn.phase && rn.phase !== bn.phase;
+      const refKey = refs.find(k => pair.includes(k));
+      if (phasePair || (refKey && !(refs.includes(r) && refs.includes(b)))) {
+        const pt = phasePair ? (pathDepth(r) >= pathDepth(b) ? r : b) : (r === refKey ? b : r);
+        const p = PATHS[pt];
+        const full = !ac ? 18 : 100;
+        if (val >= full) {
+          const v = !ac ? 'About 24 V' : (phasePair ? '480 V' : (rn.domain === 'AC480' || bn.domain === 'AC480' ? '277 V, one phase to ground,' : 'About 120 V'));
+          if (!p) return say('good', `${v} is normal. This is the incoming side of DISC1, and it stays live even with DISC1 off.${s.disc1On ? '' : ' Good place to prove your meter.'}`);
+          if (p.on) return say(p.onTone || 'good', p.on + rev);
+          if (p.only && !p.only(s)) return say('warn', `There is voltage here, and there should not be. It should only be live ${p.onlyTxt}.`);
+          return say('good', `${v} is healthy here. ${p.via[0].toUpperCase() + p.via.slice(1)} is good, so look further downstream.${rev}`);
+        }
+        if (!s.disc1On && p) {
+          if (ac && isLoadSideDeadCheck(r, b)) {
+            if (!s.liveVerified) return say('warn', '0 V is normal with DISC1 off, but it does not prove anything yet: a broken meter reads 0 V too. Prove the meter on DISC-IN L1 and L2 (top of DISC1, always live), then come back here.');
+            if (!s.lotoApplied) return say('warn', '0 V, but DISC1 is not locked. Someone could turn it back on. Apply your padlock, then read again.');
+            return say('good', 'Zero energy proven: a meter you know works reads 0 V on a locked-out panel.');
+          }
+          return say('info', '0 V because DISC1 is off. That is expected and does not point to a fault.');
+        }
+        if (!p) return say('info', 'No voltage between these points.');
+        if (s.ps1Foldback && NODES[pt].domain === 'DC24') return say('bad', 'Far too low for 24 V. PS1 is overloaded and has cut its voltage to protect itself, so every 24 V point is low. Something it feeds is shorted.');
+        if (p.only && !p.only(s) && val < 1) return say('info', `0 V is normal right now. This point is only live ${p.onlyTxt}.`);
+        const src = p.from;
+        if (p.off && (s.voltages[src] ?? 0) >= 18) return say(p.offTone || 'bad', p.off);
+        if (val >= 1) return say('bad', `Too low. It is not an open circuit, because that would read 0 V. Voltage is being lost on the way here, so measure straight from ${name(src)} to ${name(pt)}.`);
+        const seen = s.seenLive.pts[src] && (s.voltages[src] ?? 0) >= 18;
+        return seen
+          ? say('bad', `You found power at ${name(src)} and there is none here. So the break is between them: ${p.via}.`)
+          : say('warn', `No power here, but that does not prove ${p.via} is bad. Check ${name(src)} next. If it has power, the break is between the two.`);
+      }
+
+      // Across a part: both leads on the same path
+      const down = isDownstream(r, b) ? r : (isDownstream(b, r) ? b : null);
+      if (down && isAc(r) === isAc(b) && rn.domain === bn.domain) {
+        const up = down === r ? b : r;
+        const via = viaBetween(up, down);
+        const p = PATHS[down];
+        if (s.ps1Foldback && !ac) return say('info', 'The whole 24 V system is pulled down right now, so readings between two points will mislead you. Find what is overloading PS1 first.');
+        if (!s.disc1On && !(ac && val > 100)) return say('info', 'The panel is off, so there is nothing to see across these points.');
+        if (val < 1) return say('info', `Almost nothing is lost between these two. Either ${via} is good, or both points are dead. Measure one of them to ${ac ? '120V-N' : '0V COM'} to find out which.`);
+        if (val >= (ac ? 100 : 18)) return (p.only && !p.only(s)) || !s.disc1On
+          ? say('info', `Full voltage across ${via} means it is open. That is normal right now.`)
+          : say(p.off ? (p.offTone || 'bad') : 'bad', `Full voltage across ${via} means it is open. ${p.off ? `That leaves 0 V at ${name(down)}. ${p.off}` : `A closed one would read close to 0 V.${rev}`}`);
+        return say('bad', `${val.toFixed(1)} V is being lost across ${via}. A good connection loses less than about 0.1 V, so this one has resistance in it: loose, dirty or damaged.${rev}`);
+      }
+      return say('info', `These two points are not on the same path, so this is hard to read. Put Black on ${ac ? '120V-N' : '0V COM'} and check one point at a time.`);
+    }
+
+    // -------------------------------------------------------------------------
+    // GUIDE FLOW
+    // -------------------------------------------------------------------------
+    function resetGuide() {
+      state.guidedStepIdx = 0;
+      state.helpLevel = 0;
+      state.helpUsed = 0;
+      state.findings = {};
+      state.callPicks = [];
+      state.meterTouched = false;
+      state.seenLive = { sig: '', pts: {} };
+    }
+
     function getWalkthroughSteps() {
-      const sc = SCENARIOS[state.scenarioIdx];
-      return WALKTHROUGHS[sc.id] || [];
+      return WALKTHROUGHS[SCENARIOS[state.scenarioIdx].id] || [];
     }
 
-    function getActiveGuideStep() {
-      if (state.mode !== 'guided') return null;
+    function callAnswered(step) {
+      return state.callPicks.some(i => step.opts[i].ok);
+    }
+
+    function stepDone(steps, i) {
+      const st = steps[i];
+      if (state.findings[i]) return true;
+      if (st.kind === 'call' ? callAnswered(st) : st.check(state)) return true;
+      // Finishing a later repair means the learner is already past this step
+      return st.kind !== 'run' && steps.some((x, j) => j > i && x.kind === 'fix' && x.check(state));
+    }
+
+    function goToStep(i) {
+      state.guidedStepIdx = i;
+      state.helpLevel = 0;
+    }
+
+    // Records what the learner has found, in any order, and moves the guide along
+    function updateGuide() {
+      rememberLivePoint();
       const steps = getWalkthroughSteps();
-      if (!steps.length) return null;
-      const idx = Math.max(0, Math.min(steps.length - 1, state.guidedStepIdx));
-      return { step: steps[idx], idx, total: steps.length };
+      steps.forEach((st, i) => {
+        if ((st.kind === 'look' || st.kind === 'read') && !state.findings[i] && st.check(state)) {
+          state.findings[i] = st.kind === 'read'
+            ? `${NODES[state.redProbe].short} ↔ ${NODES[state.blackProbe].short}: ${state.dmmDisplay.value} ${state.dmmDisplay.unit}`
+            : 'Checked';
+        }
+      });
+      // A finished step stays up so its meaning can be read. It only moves on by itself once the next is done too.
+      while (state.guidedStepIdx < steps.length - 1 && stepDone(steps, state.guidedStepIdx) && stepDone(steps, state.guidedStepIdx + 1)) {
+        goToStep(state.guidedStepIdx + 1);
+      }
+      // Power came back before the repair: the lockout has to be done again
+      const lotoIdx = steps.findIndex(st => st.kind === 'loto');
+      if (lotoIdx >= 0 && steps[state.guidedStepIdx].kind === 'fix' && !stepDone(steps, state.guidedStepIdx) && !stepDone(steps, lotoIdx)) goToStep(lotoIdx);
     }
 
-    // The lockout step is several actions in a strict order, so coach the next one from the panel's
-    // actual state. That way a tech who opened DISC1 early is told how to recover, not left at 0V.
+    // Exact next action for the lockout, from the panel's actual state, so a tech who opened DISC1 early
+    // is told how to recover.
     function getLotoCoach(s) {
       const place = (l1, l2) => {
         const pair = [l1, l2];
@@ -3203,94 +3497,163 @@
         const k = s.redProbe === l1 ? l2 : l1;
         return s.blackProbe === k ? null : { text: `Tap "Blk (COM)", then tap ${name(k)}.`, node: k };
       };
-      const dial = s.dmmMode === 'VAC' ? null : { text: 'Turn the meter dial to V~ (AC volts). DC mode reads 0 on AC power.' };
-      const say = (n, goal, next) => ({ text: `${n} of 4: ${goal} ${next.text}`, node: next.node || null, hw: next.hw || null });
-
+      const dial = s.dmmMode === 'VAC' ? null : { text: 'Turn the meter dial to V~.' };
       if (!s.liveVerified) {
-        const goal = s.disc1On
-          ? 'Prove the meter works on live 480V.'
-          : 'DISC1 is already OFF, so DISC-OUT reads 0V. That is normal, but the meter is not proven yet. The DISC-IN screws at the top of DISC1 stay live at 480V, so prove it there.';
         const next = dial || (s.disc1On ? place('DISC1_LOAD_L1', 'DISC1_LOAD_L2') : place('DISC1_LINE_L1', 'DISC1_LINE_L2'));
-        return say(1, goal, next || { text: 'Confirm it reads 480.0 VAC.' });
+        return next || { text: 'Confirm it reads 480 VAC.' };
       }
-      if (s.disc1On) return say(2, 'Meter proven.', { text: 'Tap the DISC1 handle to turn it OFF.', hw: 'disc1' });
-      if (!s.lotoApplied) return say(3, 'DISC1 is OFF.', { text: 'Click "Apply LOTO Padlock".' });
-      if (!s.deadVerified) {
-        return say(4, 'Locked. Now prove the load side is dead.',
-          dial || place('DISC1_LOAD_L1', 'DISC1_LOAD_L2') || { text: 'Confirm it reads 0.0 VAC.' });
-      }
-      return { text: `Zero energy verified. Wait for the PowerFlex DC bus to bleed below 50 VDC (now ${Math.round(s.vfdBusVolts)} VDC).`, node: null, hw: 'vfd1' };
+      if (s.disc1On) return { text: 'Tap the DISC1 handle to turn it OFF.', hw: 'disc1' };
+      if (!s.lotoApplied) return { text: 'Click "Apply LOTO Padlock".' };
+      if (!s.deadVerified) return dial || place('DISC1_LOAD_L1', 'DISC1_LOAD_L2') || { text: 'Confirm it reads 0.0 VAC.' };
+      return { text: 'Wait for the drive\'s DC bus to drop below 50 VDC.', hw: 'vfd1' };
     }
 
+    function lotoChecklistHtml(step) {
+      const s = state;
+      const items = [
+        [s.liveVerified, s.disc1On || s.liveVerified ? 'Prove the meter on live 480 V' : 'Prove the meter on live 480 V. DISC1 is already off, so use DISC-IN (top of DISC1)'],
+        [!s.disc1On, 'Turn DISC1 off'],
+        [!s.disc1On && s.lotoApplied, 'Apply your padlock'],
+        [s.deadVerified, 'Read 0 V phase to phase on DISC-OUT']
+      ];
+      if (step.bus) items.push([s.vfdBusVolts < 50, `Drive DC bus below 50 VDC (now ${Math.round(s.vfdBusVolts)})`]);
+      return `<div class="gd-list">${items.map(([ok, t]) => `<div class="${ok ? 'gd-ok' : ''}">${ok ? '✓' : '○'} ${t}</div>`).join('')}</div>`;
+    }
+
+    // Highlights a target only when the learner asked to be shown
     function getActiveSpotlight() {
-      if (state.mode !== 'guided' || !state.spotlightOn) return { node: null, hw: null };
-      const g = getActiveGuideStep();
-      if (!g) return { node: null, hw: null };
-      if (g.step.loto) {
+      const none = { node: null, hw: null };
+      if (state.mode !== 'guided' || state.helpLevel < 2) return none;
+      const steps = getWalkthroughSteps();
+      const cur = steps[state.guidedStepIdx];
+      if (!cur || stepDone(steps, state.guidedStepIdx)) return none;
+      if (cur.kind === 'loto') {
         const c = getLotoCoach(state);
-        return { node: c.node, hw: c.hw };
+        return { node: c.node || null, hw: c.hw || null };
       }
-      return { node: g.step.targetNode || null, hw: g.step.targetHw || null };
+      return { node: cur.targetNode || null, hw: cur.targetHw || null };
+    }
+
+    // Rebuilds only on change, so a button is never replaced between touch-down and touch-up
+    const guideHtml = {};
+    function setGuideHtml(id, html) {
+      if (guideHtml[id] === html) return;
+      guideHtml[id] = html;
+      document.getElementById(id).innerHTML = html;
+    }
+
+    function guideBox(cls, label, text) {
+      return `<div class="gd-box ${cls}"><b>${label}</b> ${text}</div>`;
+    }
+
+    const STEP_PHASE = { look: 'Diagnose', read: 'Diagnose', call: 'Decide', loto: 'Make Safe', fix: 'Repair', run: 'Prove It' };
+
+    function findingsHtml(steps, showAll) {
+      return steps.map((st, i) => {
+        if (st.kind !== 'look' && st.kind !== 'read') return '';
+        const f = state.findings[i];
+        if (!f && !showAll) return '';
+        return `<div class="gd-note"><b>${st.ask}</b>${st.kind === 'read' && f ? `<span class="mono gd-val">${f}</span>` : ''}<span>${st.means}</span></div>`;
+      }).join('');
     }
 
     function syncGuidedWalkthrough() {
-      const bar = document.getElementById('guidedBar');
-      if (state.mode !== 'guided') {
-        bar.classList.add('hidden');
-        return;
-      }
-      bar.classList.remove('hidden');
+      const sc = SCENARIOS[state.scenarioIdx];
+      const guided = state.mode === 'guided';
+      const debrief = Boolean(sc.faultKey) && state.ticketClosed;
       const steps = getWalkthroughSteps();
-      if (!steps.length) return;
+      updateGuide();
 
-      if (state.guidedStepIdx < steps.length - 1 && steps[state.guidedStepIdx].check(state)) {
-        state.guidedStepIdx += 1;
+      document.getElementById('guidedBar').classList.toggle('hidden', !guided && !debrief);
+      const meaning = document.getElementById('readingMeaning');
+      meaning.classList.toggle('hidden', !guided);
+      if (guided) {
+        const e = explainReading();
+        meaning.dataset.tone = e.tone;
+        setGuideHtml('readingMeaning', `<b>What this means:</b> ${e.text}`);
       }
+      if (!guided && !debrief) return;
 
-      const idx = Math.max(0, Math.min(steps.length - 1, state.guidedStepIdx));
+      const idx = state.guidedStepIdx;
       const cur = steps[idx];
-      const done = cur.check(state);
-      const pct = Math.round(((idx + (done ? 1 : 0.35)) / steps.length) * 100);
+      const done = stepDone(steps, idx);
+      const btn = (act, label, cls = '') => `<button data-guide="${act}" class="gd-btn ${cls}">${label}</button>`;
+      let body = '';
+      let actions = '';
+      let title = '';
 
-      document.getElementById('guidedStepCounter').textContent = `Step ${idx + 1} of ${steps.length}`;
-      document.getElementById('guidedStepTitle').textContent = cur.title;
-      document.getElementById('guidedStepText').textContent = (cur.loto && !done) ? getLotoCoach(state).text : cur.text;
-      document.getElementById('guidedStepWhy').textContent = cur.why || '';
-      document.getElementById('guidedStepWhyWrap').classList.toggle('hidden', !cur.why);
-      document.getElementById('guidedProgressBar').style.width = `${Math.min(100, pct)}%`;
-
-      const st = document.getElementById('guidedStepStatus');
-      if (done) {
-        st.textContent = '✓ Step Done';
-        st.className = 'px-2 py-1 rounded-md font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-500';
+      if (debrief) {
+        title = sc.title;
+        const firstTry = state.callPicks.length === 1 && steps.some(st => st.kind === 'call' && callAnswered(st));
+        body = guideBox('gd-good', 'Take this with you:', LESSONS[sc.id]) +
+          `<div class="gd-sub">How this fault is proven</div>${findingsHtml(steps, true)}`;
+        if (guided) {
+          const bits = [state.helpUsed ? `You asked to be shown ${state.helpUsed} time${state.helpUsed > 1 ? 's' : ''}` : 'You did it without being shown any step'];
+          if (state.callPicks.length) bits.push(firstTry ? 'you named the fault on the first try' : 'the diagnosis took more than one try');
+          body += `<div class="gd-foot">${bits.join(', and ')}.</div>`;
+          actions = btn('workorder', 'Try It With No Help', 'gd-primary');
+        }
+        if (state.scenarioIdx < SCENARIOS.length - 1) actions += btn('next-ticket', 'Next Ticket');
       } else {
-        st.textContent = 'Waiting for action';
-        st.className = 'px-2 py-1 rounded-md font-bold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]';
+        title = STEP_PHASE[cur.kind];
+        body = `<div class="gd-ask">${cur.ask}</div>`;
+        if (cur.kind === 'call') {
+          body += `<div class="gd-opts">${cur.opts.map((o, i) => {
+            const picked = state.callPicks.includes(i);
+            return `<button data-pick="${i}" ${done || picked ? 'disabled' : ''} class="gd-opt ${picked ? (o.ok ? 'gd-right' : 'gd-wrong') : ''}">${picked ? (o.ok ? '✓ ' : '✗ ') : ''}${o.t}</button>`;
+          }).join('')}</div>`;
+          const last = state.callPicks[state.callPicks.length - 1];
+          if (last !== undefined) body += guideBox(cur.opts[last].ok ? 'gd-good' : 'gd-bad', cur.opts[last].ok ? 'Right.' : 'Not that.', cur.opts[last].fb);
+        } else if (cur.kind === 'loto' && !done) {
+          body += lotoChecklistHtml(cur);
+        }
+        if (done && cur.kind !== 'call' && cur.means) {
+          const f = cur.kind === 'read' && state.findings[idx];
+          body += (f ? `<div class="mono gd-val">${f}</div>` : '') + guideBox('gd-good', cur.kind === 'read' || cur.kind === 'look' ? 'What that tells you:' : 'Why it matters:', cur.means);
+        }
+        if (!done && cur.kind !== 'call') {
+          if (state.helpLevel >= 1) body += guideBox('gd-hint', 'Hint:', cur.nudge || 'Work down the list from the top. Always prove the meter on something live before you trust a 0 V reading.');
+          if (state.helpLevel >= 2) body += guideBox('gd-hint', 'Do this:', cur.kind === 'loto' ? getLotoCoach(state).text : cur.how);
+          if (state.helpLevel === 0) actions += btn('hint', 'Give Me a Hint');
+          if (state.helpLevel === 1) actions += btn('show', 'Show Me How');
+          const j = cur.jump;
+          if (state.helpLevel >= 2 && j && (j.tab ? state.activeTab !== j.tab : !(state.selectedSvc === j.svc && state.svcView === j.view))) actions += btn('jump', j.label);
+        }
+        if (done && idx < steps.length - 1) actions = btn('next', 'Continue', 'gd-primary');
+        else if (!done && ['look', 'read', 'call'].includes(cur.kind)) actions += btn('next', 'Skip', 'gd-quiet');
       }
 
-      const jumpBtn = document.getElementById('btnGuideJump');
-      const needsTabJump = cur.jump && cur.jump.tab && state.activeTab !== cur.jump.tab;
-      const needsSvcJump = cur.jump && cur.jump.svc && !(state.selectedSvc === cur.jump.svc && state.svcView === (cur.jump.view || 'bench'));
-      if (needsTabJump || needsSvcJump) {
-        jumpBtn.classList.remove('hidden');
-        jumpBtn.textContent = cur.jump.label;
-        jumpBtn.dataset.jumpTab = cur.jump.tab || '';
-        jumpBtn.dataset.jumpSvc = cur.jump.svc || '';
-        jumpBtn.dataset.jumpView = cur.jump.view || 'bench';
-      } else {
-        jumpBtn.classList.add('hidden');
-      }
-
-      const spBtn = document.getElementById('btnSpotlight');
-      spBtn.textContent = state.spotlightOn ? 'Spotlight: ON' : 'Spotlight: OFF';
-      spBtn.className = `px-2.5 py-1 rounded-lg border font-semibold transition ${state.spotlightOn ? 'border-sky-500/50 bg-sky-500/15 text-sky-400' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}`;
-
+      document.getElementById('guidedStepCounter').textContent = debrief ? 'Debrief' : `Step ${idx + 1} of ${steps.length}`;
+      document.getElementById('guidedStepTitle').textContent = title;
+      document.getElementById('guidedProgressBar').style.width = `${debrief ? 100 : Math.round(((idx + (done ? 1 : 0)) / steps.length) * 100)}%`;
+      setGuideHtml('guidedContent', body);
+      setGuideHtml('guidedActions', actions);
       document.getElementById('guidedBarBody').classList.toggle('hidden', state.guidedCollapsed);
       document.getElementById('btnGuideCollapse').textContent = state.guidedCollapsed ? 'Show' : 'Hide';
-      document.getElementById('btnGuidePrev').disabled = idx === 0;
-      document.getElementById('btnGuidePrev').style.opacity = idx === 0 ? '0.4' : '1';
-      document.getElementById('btnGuideNext').disabled = idx >= steps.length - 1;
-      document.getElementById('btnGuideNext').style.opacity = idx >= steps.length - 1 ? '0.4' : '1';
+    }
+
+    function handleGuideClick(e) {
+      const pick = e.target.closest('[data-pick]');
+      const b = e.target.closest('[data-guide]');
+      const steps = getWalkthroughSteps();
+      const cur = steps[state.guidedStepIdx];
+      if (pick && cur.kind === 'call') {
+        const i = Number(pick.dataset.pick);
+        if (!state.callPicks.includes(i)) state.callPicks.push(i);
+      } else if (b) {
+        const act = b.dataset.guide;
+        if (act === 'hint') state.helpLevel = 1;
+        else if (act === 'show') { state.helpLevel = 2; state.helpUsed += 1; }
+        else if (act === 'next') goToStep(Math.min(steps.length - 1, state.guidedStepIdx + 1));
+        else if (act === 'jump') {
+          if (cur.jump.tab) setTab(cur.jump.tab);
+          else openService(cur.jump.svc, cur.jump.view);
+        } else if (act === 'workorder') {
+          state.mode = 'workorder';
+          loadScenario(state.scenarioIdx);
+        } else if (act === 'next-ticket') loadScenario(state.scenarioIdx + 1);
+      } else return;
+      renderAll();
     }
 
     // =========================================================================
@@ -4164,13 +4527,8 @@
     function renderCoachTab() {
       const sc = SCENARIOS[state.scenarioIdx];
       document.getElementById('guidedBox').style.display = state.mode === 'guided' ? 'block' : 'none';
-      const hintList = document.getElementById('hintList');
-      hintList.innerHTML = state.hintsRevealed === 0
-        ? '<div class="italic">Tap "Reveal Next Step" if you want diagnostic coaching.</div>'
-        : sc.hints.slice(0, state.hintsRevealed).map((h, i) => `<div class="flex gap-2"><span class="font-bold text-[var(--foreground)]">${i + 1}.</span><span>${h}</span></div>`).join('');
-      const nh = document.getElementById('btnNextHint');
-      nh.disabled = state.hintsRevealed >= sc.hints.length;
-      nh.style.opacity = nh.disabled ? '0.45' : '1';
+      setGuideHtml('caseNotes', findingsHtml(getWalkthroughSteps(), false) || '<div>Nothing yet. Each thing you check gets written down here with what it told you.</div>');
+
 
       const step0 = state.diagnosedFault;
       const step1 = state.faultRepaired;
@@ -4322,8 +4680,7 @@
       state.divertTimerMs = 0;
       state.plcOut.cmdRun = Boolean(sc.initialState.running);
 
-      state.hintsRevealed = state.mode === 'guided' ? 1 : 0;
-      state.guidedStepIdx = 0;
+      resetGuide();
       state.usedGuidedMode = (state.mode === 'guided');
       state.diagnosedFault = false;
       state.partsCannonCount = 0;
@@ -4361,6 +4718,7 @@
       if (lead === 'red') state.redProbe = key;
       else state.blackProbe = key;
       state.probeMoves += 1;
+      state.meterTouched = true;
       state.lastSafetyWarnKey = '';
       computeMultimeter();
       checkDiagnosticEvidence();
@@ -4399,6 +4757,14 @@
       if (state.selectedSvc) renderServiceDrawer();
     }
 
+    function setTab(name) {
+      state.activeTab = name;
+      document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = String(b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${name}`));
+      checkDiagnosticEvidence();
+      renderAll();
+    }
+
     function init() {
       const scSel = document.getElementById('scenarioSelect');
       SCENARIOS.forEach((sc, i) => {
@@ -4417,7 +4783,6 @@
         state.mode = 'guided';
         state.usedGuidedMode = true; // Locks out solo credit for this ticket attempt!
         state.guidedCollapsed = false;
-        if (state.hintsRevealed === 0) state.hintsRevealed = 1;
         refreshProgressUI();
         renderHeaderAndBanner();
         renderCoachTab();
@@ -4431,34 +4796,10 @@
         renderCoachTab();
         renderAll();
       });
-      document.getElementById('btnSpotlight').addEventListener('click', () => {
-        state.spotlightOn = !state.spotlightOn;
-        renderAll();
-      });
-      document.getElementById('btnGuidePrev').addEventListener('click', () => {
-        if (state.guidedStepIdx > 0) { state.guidedStepIdx -= 1; renderAll(); }
-      });
-      document.getElementById('btnGuideNext').addEventListener('click', () => {
-        const steps = getWalkthroughSteps();
-        if (state.guidedStepIdx < steps.length - 1) { state.guidedStepIdx += 1; renderAll(); }
-      });
+      document.getElementById('guidedBar').addEventListener('click', handleGuideClick);
       document.getElementById('btnGuideCollapse').addEventListener('click', () => {
         state.guidedCollapsed = !state.guidedCollapsed;
         syncGuidedWalkthrough();
-      });
-      document.getElementById('btnGuideJump').addEventListener('click', e => {
-        const tab = e.currentTarget.dataset.jumpTab;
-        const svc = e.currentTarget.dataset.jumpSvc;
-        const view = e.currentTarget.dataset.jumpView || 'bench';
-        if (tab) {
-          state.activeTab = tab;
-          document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = String(b.dataset.tab === tab));
-          document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
-        }
-        if (svc) {
-          openService(svc, view);
-        }
-        renderAll();
       });
       document.getElementById('btnResetScenario').addEventListener('click', () => loadScenario(state.scenarioIdx));
       document.getElementById('btnInspectPB3').addEventListener('click', () => openService('pb3', 'bench'));
@@ -4527,13 +4868,6 @@
       });
 
       // Tabs
-      const setTab = name => {
-        state.activeTab = name;
-        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = String(b.dataset.tab === name));
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${name}`));
-        checkDiagnosticEvidence();
-        renderAll();
-      };
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
       setTab('schematic');
 
@@ -4541,14 +4875,11 @@
       document.getElementById('btnToggleGuard').addEventListener('click', () => { state.guardClosed = !state.guardClosed; addLog(`Guard Gate GS1 ${state.guardClosed ? 'CLOSED' : 'OPENED'}.`); stepSimulation(50); renderAll(); });
       document.getElementById('btnTestMetal').addEventListener('click', () => { state.holdMetalTarget = !state.holdMetalTarget; stepSimulation(50); renderAll(); });
       document.getElementById('speedSlider').addEventListener('input', e => { state.speedPotMa = Number(e.target.value); document.getElementById('speedSliderVal').textContent = `${state.speedPotMa.toFixed(1)}mA`; });
-      document.getElementById('btnNextHint').addEventListener('click', () => {
-        const sc = SCENARIOS[state.scenarioIdx];
-        if (state.hintsRevealed < sc.hints.length) { state.hintsRevealed += 1; renderCoachTab(); }
-      });
 
       // Multimeter & Touch Probe Bar
       document.querySelectorAll('.dial-btn').forEach(b => b.addEventListener('click', () => {
         state.dmmMode = b.dataset.dmm;
+        state.meterTouched = true;
         state.lastSafetyWarnKey = '';
         computeMultimeter();
         checkDiagnosticEvidence();
@@ -4563,7 +4894,7 @@
         renderAll();
       });
       const setLead = l => { state.activeLead = l; renderAll(); };
-      const clipBlack = k => { state.blackProbe = k; state.activeLead = 'red'; state.lastSafetyWarnKey = ''; computeMultimeter(); checkDiagnosticEvidence(); renderAll(); };
+      const clipBlack = k => { state.blackProbe = k; state.meterTouched = true; state.activeLead = 'red'; state.lastSafetyWarnKey = ''; computeMultimeter(); checkDiagnosticEvidence(); renderAll(); };
       document.getElementById('selectRedLead').addEventListener('click', () => setLead('red'));
       document.getElementById('selectBlackLead').addEventListener('click', () => setLead('black'));
       document.getElementById('quickRedLead').addEventListener('click', () => setLead('red'));
