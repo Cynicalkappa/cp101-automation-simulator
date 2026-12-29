@@ -49,6 +49,8 @@ button, select, input, svg {
   user-select: none;
   -webkit-touch-callout: none;
 }
+/* START is hold-to-run in HAND: a drifting finger must not scroll the page and drop the button */
+#btnStart { touch-action: none; }
 
 /* Custom Industrial Component & Meter Styling */
 .safe-pad {

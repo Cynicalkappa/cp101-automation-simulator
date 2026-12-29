@@ -121,7 +121,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center">
             <!-- HOA -->
             <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-2 flex flex-col items-center gap-1">
-              <span class="text-xs font-semibold text-[var(--muted-foreground)]">SS1 (HOA)</span>
+              <span id="hoaLabel" class="text-xs font-semibold text-[var(--muted-foreground)]">SS1 (HOA)</span>
               <div class="inline-flex rounded-lg border border-[var(--border)] overflow-hidden text-xs w-full">
                 <button data-hoa="HAND" class="hoa-btn flex-1 py-1.5 text-center font-bold">H</button>
                 <button data-hoa="OFF" class="hoa-btn flex-1 py-1.5 text-center font-bold">O</button>
@@ -131,7 +131,7 @@
             <!-- START -->
             <button id="btnStart" class="bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white rounded-xl p-2.5 flex flex-col items-center justify-center border border-emerald-400/50 shadow-sm transition">
               <span class="text-xs font-extrabold">START</span>
-              <span class="text-xs opacity-85">PB1 (NO)</span>
+              <span id="startLabel" class="text-xs opacity-85">PB1 (NO)</span>
             </button>
             <!-- STOP -->
             <button id="btnStop" class="bg-red-700 hover:bg-red-600 active:scale-95 text-white rounded-xl p-2.5 flex flex-col items-center justify-center border border-red-400/50 shadow-sm transition">
@@ -1154,9 +1154,10 @@
         state.plcSpeedLost = state.plcAiMa < 2.0;
         // Rung 0: Sys_Ready (XIC Safety_OK, XIC VFD_Hlthy, XIO OL1_Trip, XIO Jam_Fault, XIO Spd_Lost)
         state.plcSystemReady = state.plcIn.safetyOk && state.plcIn.vfdHealthy && !state.plcIn.ol1Tripped && !state.jamLatched && !state.plcSpeedLost;
-        // Rung 1: Anti-restart safe Start/Stop seal-in in BOTH AUTO and HAND (SAFE RST never restarts motion!)
+        // Rung 1: AUTO seals in after START is released. HAND is hold-to-run (jog): no seal-in, so releasing
+        // START or turning the switch out of AUTO stops the belt. SAFE RST alone never starts motion.
         const modeSelected = state.plcIn.hoaAuto || state.plcIn.hoaHand;
-        const startOrSeal = state.plcIn.pbStart || state.plcOut.cmdRun;
+        const startOrSeal = state.plcIn.pbStart || (state.plcOut.cmdRun && state.plcIn.hoaAuto);
         state.plcOut.cmdRun = state.plcSystemReady && state.plcIn.pbStop && modeSelected && startOrSeal;
 
         // Rung 3: TON Jam_Timer resets ACC to 0 whenever rung goes false (Cmd_Run drops or PE1 clears); OTL Jam_Fault stays latched!
@@ -3869,8 +3870,6 @@
       const p = state.plcIn, o = state.plcOut, pwr = state.plcPowered;
       const railCls = pwr ? 'ladder-rail-on' : 'ladder-rail-off';
       const r0Done = state.plcSystemReady, r1Done = o.cmdRun, r2Done = o.cmdDivert, r3En = o.cmdRun && !p.peEndJam;
-      const modeBr = pwr && (p.hoaAuto || p.hoaHand);
-      const startBr = pwr && (p.pbStart || o.cmdRun);
 
       setSvgCached('ladderSvg', `
         <rect x="0" y="0" width="600" height="370" fill="#0b1220"/>
@@ -3887,19 +3886,20 @@
         ${ladderInst(442, 50, 'XIO', 'Spd_Lost',  '<2.0mA',           pwr && !state.plcSpeedLost)}
         ${ladderInst(534, 50, 'OTE', 'Sys_Ready', 'BOOL',             pwr && r0Done)}
 
-        <!-- Rung 1: True Parallel Branches for (HOA_Auto | HOA_Hand) & (PB_Start | Cmd_Run Seal-In) -->
-        <text x="28" y="92" fill="#64748b" font-size="11">Rung 1 — Anti-Restart Start/Stop Seal-In (Auto / Hand)</text>
+        <!-- Rung 1: (HOA_Auto | HOA_Hand) & (PB_Start | HOA_Auto + Cmd_Run seal-in) -->
+        <text x="28" y="92" fill="#64748b" font-size="11">Rung 1 — Start/Stop: Auto Seals In • Hand Is Hold-to-Run (Jog)</text>
         <line x1="20" y1="118" x2="580" y2="118" stroke="${r1Done ? '#22c55e' : '#475569'}" stroke-width="2"/>
         <!-- Mode OR branch (HOA_Auto / HOA_Hand) -->
-        <path d="M 214 118 L 214 165 L 318 165 L 318 118" fill="none" stroke="${pwr && p.hoaHand ? '#22c55e' : '#475569'}" stroke-width="2"/>
-        <!-- Start/Seal OR branch (PB_Start / Cmd_Run) -->
-        <path d="M 334 118 L 334 165 L 444 165 L 444 118" fill="none" stroke="${pwr && o.cmdRun ? '#22c55e' : '#475569'}" stroke-width="2"/>
-        ${ladderInst(74,  118, 'XIC', 'Sys_Ready', 'BOOL',             pwr && r0Done)}
-        ${ladderInst(162, 118, 'XIC', 'PB_Stop',   'Local:1:I.Data.1', pwr && p.pbStop)}
-        ${ladderInst(266, 118, 'XIC', 'HOA_Auto',  'Local:1:I.Data.3', pwr && p.hoaAuto)}
-        ${ladderInst(266, 165, 'XIC', 'HOA_Hand',  'Local:1:I.Data.4', pwr && p.hoaHand)}
-        ${ladderInst(389, 118, 'XIC', 'PB_Start',  'Local:1:I.Data.2', pwr && p.pbStart)}
-        ${ladderInst(389, 165, 'XIC', 'Cmd_Run',   'Local:2:O.Data.0', pwr && o.cmdRun)}
+        <path d="M 188 118 L 188 165 L 274 165 L 274 118" fill="none" stroke="${pwr && p.hoaHand ? '#22c55e' : '#475569'}" stroke-width="2"/>
+        <!-- Start OR branch (PB_Start / seal-in, sealed in AUTO only) -->
+        <path d="M 292 118 L 292 165 L 480 165 L 480 118" fill="none" stroke="${pwr && p.hoaAuto && o.cmdRun ? '#22c55e' : '#475569'}" stroke-width="2"/>
+        ${ladderInst(62,  118, 'XIC', 'Sys_Ready', 'BOOL',             pwr && r0Done)}
+        ${ladderInst(142, 118, 'XIC', 'PB_Stop',   'Local:1:I.Data.1', pwr && p.pbStop)}
+        ${ladderInst(231, 118, 'XIC', 'HOA_Auto',  'Local:1:I.Data.3', pwr && p.hoaAuto)}
+        ${ladderInst(231, 165, 'XIC', 'HOA_Hand',  'Local:1:I.Data.4', pwr && p.hoaHand)}
+        ${ladderInst(386, 118, 'XIC', 'PB_Start',  'Local:1:I.Data.2', pwr && p.pbStart)}
+        ${ladderInst(340, 165, 'XIC', 'HOA_Auto',  'Local:1:I.Data.3', pwr && p.hoaAuto)}
+        ${ladderInst(432, 165, 'XIC', 'Cmd_Run',   'Local:2:O.Data.0', pwr && o.cmdRun)}
         ${ladderInst(534, 118, 'OTE', 'Cmd_Run',   'Local:2:O.Data.0', pwr && r1Done)}
 
         <!-- Rung 2: Metal Part Diverter Gate (Matches 380ms Stroke & AUTO-Only!) -->
@@ -4147,6 +4147,9 @@
         const active = btn.dataset.hoa === state.hoa;
         btn.className = `hoa-btn flex-1 py-1.5 text-center font-bold transition ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)]'}`;
       });
+      const jogMode = state.hoa === 'HAND';
+      document.getElementById('hoaLabel').textContent = jogMode ? 'HAND (JOG)' : 'SS1 (HOA)';
+      document.getElementById('startLabel').textContent = jogMode ? 'HOLD TO JOG' : 'PB1 (NO)';
       document.getElementById('estopLabel').textContent = state.estopPressed ? 'PRESSED IN' : 'PULLED OUT';
       document.getElementById('btnEstop').style.opacity = state.estopPressed ? '0.8' : '1';
       document.getElementById('pl1Led').className = `w-4 h-4 rounded-full border ${state.plcOut.lightRun ? 'bg-emerald-400 border-emerald-200 led-green' : 'bg-emerald-950 border-emerald-700'}`;
@@ -4158,7 +4161,7 @@
 
       document.getElementById('machineSummary').textContent = state.vfdState === 'RUN'
         ? `Running • ${state.vfdHz.toFixed(1)} Hz • ${state.vfdAmps.toFixed(1)} A`
-        : (state.vfdFault ? `PowerFlex Fault ${state.vfdFault}` : (state.vfdState === 'STO' ? 'PowerFlex STO Open (Safe)' : (state.plcOut.lightFault ? 'Panel Faulted / Not Ready' : 'Ready — Stopped')));
+        : (state.vfdFault ? `PowerFlex Fault ${state.vfdFault}` : (state.vfdState === 'STO' ? 'PowerFlex STO Open (Safe)' : (state.plcOut.lightFault ? 'Panel Faulted / Not Ready' : (jogMode ? 'Hand (Jog) — Hold START to Run' : 'Ready — Stopped'))));
 
       const plcBadge = document.getElementById('plcOnlineBadge');
       plcBadge.textContent = state.plcPowered ? 'ONLINE (RUN)' : 'OFFLINE (NO 24V)';
@@ -4409,6 +4412,10 @@
         el.addEventListener('pointerup', up);
         el.addEventListener('pointercancel', up);
         el.addEventListener('pointerleave', up);
+        el.addEventListener('contextmenu', e => e.preventDefault());
+        // Never leave a button stuck in (START is hold-to-run in HAND) if the app loses focus mid-press
+        window.addEventListener('blur', up);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
         // Keyboard / synthetic click fallback (ensures clean press + release edge for monitored reset!)
         el.addEventListener('click', () => {
           if (usedPointer) { usedPointer = false; return; }
