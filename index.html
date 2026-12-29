@@ -260,6 +260,7 @@
                 <option value="power">Sheet 1: 480V / 120V / 24VDC Power</option>
                 <option value="safety">Sheet 2: Safety Relay &amp; PLC Inputs</option>
                 <option value="outputs">Sheet 3: Outputs, VFD, M1 &amp; 4–20mA</option>
+                <option value="field">Sheet 4: PX1 &amp; PE1 Sensors, START, MTR2</option>
               </select>
             </div>
             <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[#0b1220]" style="-webkit-overflow-scrolling: touch;">
@@ -3792,6 +3793,72 @@
           ${probeRingSvg('FU3_LOAD', 52, 204)}
           ${probeRingSvg('DC0_COM', 480, 354)}
         `;
+      } else if (s === 'field') {
+        const on = (k, c) => (v[k] ?? 0) >= 15 ? c : '#475569';
+        const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${c}"/>`;
+        // 3-wire PNP sensor: brown from the +24V field rail, blue to the 0V rail, black to the PLC input
+        const sensor = (id, name, kind, y, brn, blu, blk, addr) => `
+          <line x1="36" y1="${y}" x2="270" y2="${y}" stroke="${on(brn, '#d97706')}" stroke-width="2.5"/>
+          <line x1="120" y1="${y + 48}" x2="270" y2="${y + 48}" stroke="#3b82f6" stroke-width="2.5"/>
+          <line x1="390" y1="${y + 24}" x2="446" y2="${y + 24}" stroke="${on(blk, '#22c55e')}" stroke-width="2.5"/>
+          ${dot(36, y, on(brn, '#38bdf8'))}${dot(120, y + 48, '#94a3b8')}
+          <text x="216" y="${y - 5}" fill="#f59e0b" font-size="11">BRN 1</text>
+          <text x="216" y="${y + 43}" fill="#60a5fa" font-size="11">BLU 3</text>
+          <text x="396" y="${y + 11}" fill="#e2e8f0" font-size="11">BLK 4</text>
+          <g class="clickable-hw" data-svc="${id}">
+            <rect x="270" y="${y - 12}" width="120" height="72" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="330" y="${y + 14}" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold">${name} ⚙</text>
+            <text x="330" y="${y + 31}" text-anchor="middle" fill="#cbd5e1" font-size="11">${kind}</text>
+            <text x="330" y="${y + 47}" text-anchor="middle" fill="#94a3b8" font-size="11">3-Wire PNP</text>
+          </g>
+          <rect x="446" y="${y + 10}" width="140" height="28" rx="4" fill="#1e293b" stroke="#475569"/>
+          <text x="516" y="${y + 28}" text-anchor="middle" fill="#e2e8f0" font-size="11.5">${addr}</text>
+          ${probeRingSvg(brn, 192, y)}
+          ${probeRingSvg(blu, 192, y + 48)}
+          ${probeRingSvg(blk, 418, y + 24)}`;
+        const mtr = on('M1_T1', '#f59e0b');
+        const cb1 = on('CB1_LOAD_L1', '#f59e0b');
+        html += `
+          <text x="16" y="22" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 4: FIELD SENSORS PX1 / PE1, START &amp; SS1 INPUTS, MTR2 POWER</text>
+          <!-- +24V field rail (FU5 → TB2-03) and 0V rail -->
+          <line x1="36" y1="44" x2="36" y2="168" stroke="${on('TB2_03', '#38bdf8')}" stroke-width="2.5"/>
+          <line x1="120" y1="132" x2="120" y2="240" stroke="#94a3b8" stroke-width="2.5"/>
+          <text x="48" y="48" fill="#38bdf8" font-size="11">+24V from FU5 (Sheet 1)</text>
+          <text x="48" y="70" fill="#38bdf8" font-size="11">TB2-03</text>
+          <text x="140" y="244" fill="#94a3b8" font-size="11">0V COM (TB1-02)</text>
+          ${sensor('px1', 'PX1', 'Inductive Prox', 84, 'PX1_BRN', 'PX1_BLU', 'TB2_01', 'Local:1:I.Data.5')}
+          ${sensor('pe1', 'PE1', 'Photoeye', 168, 'PE1_BRN', 'PE1_BLU', 'TB2_02', 'Local:1:I.Data.6')}
+
+          <!-- START & selector switch inputs -->
+          <line x1="36" y1="268" x2="446" y2="268" stroke="${on('TB1_12', '#22c55e')}" stroke-width="2"/>
+          <text x="48" y="262" fill="#38bdf8" font-size="11">FU3 +24V</text>
+          <rect x="216" y="255" width="150" height="26" rx="4" fill="#1e293b" stroke="#22c55e"/><text x="291" y="272" text-anchor="middle" fill="#fff" font-size="12">PB1 START (NO)</text>
+          <rect x="446" y="255" width="140" height="26" rx="4" fill="#1e293b" stroke="#475569"/><text x="516" y="272" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Local:1:I.Data.2</text>
+          <text x="36" y="300" fill="#cbd5e1" font-size="11">SS1 Selector (FU3 +24V):  AUTO → Local:1:I.Data.3   •   HAND → Local:1:I.Data.4</text>
+
+          <!-- MTR2 power circuit -->
+          <line x1="36" y1="326" x2="216" y2="326" stroke="${cb1}" stroke-width="2"/>
+          <line x1="36" y1="350" x2="216" y2="350" stroke="${cb1}" stroke-width="2"/>
+          <line x1="294" y1="326" x2="446" y2="326" stroke="${mtr}" stroke-width="2"/>
+          <line x1="294" y1="350" x2="446" y2="350" stroke="${mtr}" stroke-width="2"/>
+          <text x="48" y="320" fill="#f59e0b" font-size="11">CB1 L1</text>
+          <text x="48" y="364" fill="#f97316" font-size="11">CB1 L2</text>
+          <rect x="216" y="312" width="150" height="50" rx="4" fill="#1e293b" stroke="${state.m1Energized ? '#22c55e' : '#64748b'}"/>
+          <text x="291" y="334" text-anchor="middle" fill="#fff" font-size="12">M1 Contacts</text>
+          <text x="291" y="351" text-anchor="middle" fill="#cbd5e1" font-size="11">+ OL1 Heaters</text>
+          <rect x="446" y="312" width="140" height="50" rx="4" fill="#1e293b" stroke="#94a3b8"/>
+          <text x="516" y="341" text-anchor="middle" fill="#fff" font-size="12">MTR2 (Discharge)</text>
+
+          ${probeRingSvg('FU5_LOAD', 36, 44)}
+          ${probeRingSvg('TB2_03', 36, 66)}
+          ${probeRingSvg('DC0_COM', 120, 240)}
+          ${probeRingSvg('FU3_LOAD', 36, 268)}
+          ${probeRingSvg('TB1_12', 406, 268)}
+          ${probeRingSvg('CB1_LOAD_L1', 120, 326)}
+          ${probeRingSvg('CB1_LOAD_L2', 120, 350)}
+          ${probeRingSvg('M1_T1', 406, 326)}
+          ${probeRingSvg('M1_T2', 406, 350)}
+        `;
       } else {
         html += `
           <text x="16" y="24" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 3: 1769-OB16 OUTPUTS, VFD1 STO/START, M1/OL1 &amp; 4–20mA</text>
@@ -4523,7 +4590,7 @@
       };
 
       bindSvgTap('panelSvg', handleSvgAction);
-      bindSvgTap('schemSvg', handleProbeClick);
+      bindSvgTap('schemSvg', handleSvgAction);
       bindSvgTap('machineSvg', handleSvgAction);
       bindSvgTap('benchSvg', handleProbeClick);
       bindSvgTap('pinoutSvg', handleProbeClick);
