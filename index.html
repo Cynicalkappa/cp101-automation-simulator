@@ -457,8 +457,8 @@
       TB2_01:        { label: 'TB2-01 (Local:1:I.Data.5 PX1 Sig)', short: 'TB2-01', domain: 'DC24', panelPos: [614, 560] },
       TB2_02:        { label: 'TB2-02 (Local:1:I.Data.6 PE1 Sig)', short: 'TB2-02', domain: 'DC24', panelPos: [662, 560] },
       TB2_03:        { label: 'TB2-03 (+24V Field Out)', short: 'TB2-03', domain: 'DC24', panelPos: [710, 560] },
-      TB2_08:        { label: 'TB2-08 (4-20mA SPD1 Loop Test +)', short: 'TB2-08', domain: 'LOOP_MA', panelPos: [758, 560] },
-      TB2_09:        { label: 'TB2-09 (4-20mA SPD1 Loop Test -)', short: 'TB2-09', domain: 'LOOP_MA', panelPos: [806, 560] },
+      TB2_08:        { label: 'TB2-08 (4-20mA SPD1 Loop +)', short: 'TB2-08', domain: 'LOOP_MA', panelPos: [758, 560] },
+      TB2_09:        { label: 'TB2-09 (4-20mA SPD1 Loop -)', short: 'TB2-09', domain: 'LOOP_MA', panelPos: [806, 560] },
       PX1_BRN:       { label: 'PX1 Brown (+24V Supply)', short: 'PX1-BRN', domain: 'DC24', panelPos: null },
       PX1_BLU:       { label: 'PX1 Blue (0V Return)', short: 'PX1-BLU', domain: 'DC24', panelPos: null },
       PE1_BRN:       { label: 'PE1 Brown (+24V Supply)', short: 'PE1-BRN', domain: 'DC24', panelPos: null },
@@ -643,7 +643,7 @@
         initialState: { sr1Latched: true, running: false },
         hints: [
           'Check Studio 5000 header/Rung 0: Local:3:I.Ch0Data reads 0.0 mA (Spd_Lost < 2mA fault!).',
-          'Place both leads on loop test terminals TB2-08 (+) and TB2-09 (-) FIRST, then turn the dial to mA: reads 0.00 mA. (De-energized Ω reads 0.L instead of 250 Ω.)',
+          'Set the DMM to V⎓ and measure across TB2-08 (+) and TB2-09 (-). A healthy loop drops 1–5 VDC across the 250 Ω input (3.5 V at 14 mA). Here you get the full 24.10 VDC: no current is flowing, so the loop is open. (De-energized Ω reads 0.L instead of 250 Ω.)',
           'Turn DISC1 OFF + Apply LOTO + verify 0.0 VAC zero energy. Tap the 4–20mA TB2 strip → Strip & Re-terminate TB2-08 Wire.',
           'Remove LOTO, turn DISC1 ON, press SAFE RST and START.'
         ]
@@ -797,6 +797,8 @@
       deadVerified: false,
       unprovenMeterWarned: false,
       metalAtPx1: false,
+      shuntMa: 0,
+      shuntWarned: false,
       reLiveVerified: false,
       startTimeMs: Date.now(),
       lastSafetyWarnKey: '',
@@ -998,7 +1000,8 @@
         proved = (vdc && live('PE1_BRN') && (pairIs('PE1_BRN', 'PE1_BLU') || to0V('PE1_BLU'))) || (ohm && to0V('PE1_BLU'));
       } else if (f === 'spd_open_loop') {
         const loopSupply = live('FU3_LOAD') || live('FU5_LOAD');
-        proved = pairIs('TB2_08', 'TB2_09') && (ohm || (loopSupply && (vdc || (m === 'MA' && !state.mAFuseBlown))));
+        // mA across these terminals is in parallel with the card, so it bypasses the break and proves nothing
+        proved = (ohm && pairIs('TB2_08', 'TB2_09')) || (vdc && loopSupply && (pairIs('TB2_08', 'TB2_09') || to0V('TB2_08')));
       } else if (f === 'vfd_open_di2') {
         proved = openBetween('CR1_NO_OUT', 'VFD1_DI2');
       } else if (f === 'cr1_loose_term') {
@@ -1103,10 +1106,20 @@
       v.TB1_16 = state.ol1Tripped ? v.FU3_LOAD : 0.0;      // Local:1:I.Data.8 OL1_Trip (E1 Plus 97-98 NO)
 
       // 4-20mA Loop
-      const loopOk = (f !== 'spd_open_loop') && (v.FU5_LOAD >= 18 || v.FU3_LOAD >= 18);
-      state.plcAiMa = loopOk ? state.speedPotMa : 0.0;
+      // TB2-08/09 sit across the card's 250 Ω input. An mA meter there is in parallel: its near-0 Ω shunt
+      // carries the loop current around the card (and around a break on the card side), so the PLC sees 0 mA.
+      const loopSupply = v.FU5_LOAD >= 18 || v.FU3_LOAD >= 18;
+      const loopShunted = state.dmmMode === 'MA' && !state.mAFuseBlown &&
+        [state.redProbe, state.blackProbe].sort().join('|') === 'TB2_08|TB2_09';
+      const loopOpen = f === 'spd_open_loop';
+      state.shuntMa = (loopSupply && loopShunted) ? state.speedPotMa : 0.0;
+      state.plcAiMa = (loopSupply && !loopOpen && !loopShunted) ? state.speedPotMa : 0.0;
       v.TB2_09 = 0.0;
-      v.TB2_08 = loopOk ? +(state.plcAiMa * 0.25).toFixed(2) : (v.FU3_LOAD >= 18 ? 24.1 : 0.0);
+      v.TB2_08 = (!loopSupply || loopShunted) ? 0.0 : (loopOpen ? 24.1 : +(state.plcAiMa * 0.25).toFixed(2));
+      if (state.shuntMa > 0 && !state.shuntWarned) {
+        state.shuntWarned = true;
+        addLog('Meter is in PARALLEL with the PLC input: loop current is bypassing the card, so the PLC sees 0 mA. Current is measured in series. Use V⎓ here instead.', 'warn');
+      }
 
       // Isolated bench test pads always 0V
       v.BENCH_A = 0.0;
@@ -1581,7 +1594,7 @@
         }
         if ((rKey === 'TB2_08' && bKey === 'TB2_09') || (rKey === 'TB2_09' && bKey === 'TB2_08')) {
           const sign = rKey === 'TB2_08' ? 1 : -1;
-          state.dmmDisplay = { value: (state.plcAiMa * sign).toFixed(2), unit: 'mA', sub: '4–20mA TEST JACK', beep: false, liveErr: false, barPct: Math.min(100, (state.plcAiMa / 20) * 100) };
+          state.dmmDisplay = { value: (state.shuntMa * sign).toFixed(2), unit: 'mA', sub: 'PARALLEL • PLC BYPASSED', beep: false, liveErr: false, barPct: Math.min(100, (state.shuntMa / 20) * 100) };
           return;
         }
         // Putting mA mode (near-0 Ω shunt!) across ANY live voltage difference creates a dead short & blows the meter fuse!
@@ -2344,16 +2357,16 @@
         title = 'TB2-08 / 09 — 4–20mA Analog Speed Loop';
         badge = `LIVE LOOP: ${state.plcAiMa.toFixed(1)} mA`;
         badgeCls = state.plcAiMa >= 4 ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/35' : 'bg-amber-500/15 text-amber-500 border border-amber-500/35';
-        desc = 'Shielded twisted-pair 4–20mA speed reference into 1769-IF4 Ch0 (250 Ω internal resistor). Measure mA across test terminals TB2-08/09 or de-energized Ω (~250 Ω good vs 0.L open).';
+        desc = 'Shielded twisted-pair 4–20mA speed reference into 1769-IF4 Ch0 (250 Ω internal resistor). Measure V⎓ across TB2-08/09 (1–5 V healthy, 24 V = open loop) or de-energized Ω (~250 Ω good vs 0.L open).';
         actions = [{ id: 'repair_analog', label: 'Strip & Re-terminate TB2-08 Wire', cls: 'bg-emerald-600 hover:bg-emerald-500 text-white' }];
         benchHtml = `
           <rect x="0" y="0" width="360" height="156" fill="#0f172a"/>
-          <text x="180" y="22" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="bold">TB2-08/09 ANALOG TEST TERMINALS</text>
+          <text x="180" y="22" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="bold">TB2-08/09 ANALOG INPUT TERMINALS</text>
           <rect x="136" y="44" width="88" height="62" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
           <line x1="40" y1="75" x2="136" y2="75" stroke="#38bdf8" stroke-width="4"/>
           <line x1="224" y1="75" x2="320" y2="75" stroke="#38bdf8" stroke-width="4"/>
           <text x="180" y="79" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold">250 Ω</text>
-          <text x="180" y="136" text-anchor="middle" fill="#cbd5e1" font-size="12">Measure mA across TB2-08/09 or Ω (off-line)</text>
+          <text x="180" y="136" text-anchor="middle" fill="#cbd5e1" font-size="12">Measure V⎓ across TB2-08/09 or Ω (off-line)</text>
         `;
       }
       // VFD1 POWERFLEX 525 (Shows real front-panel state + DC Bus Capacitor Voltage!)
@@ -3010,11 +3023,11 @@
           jump: { tab: 'ladder', label: 'Open Studio 5000' }
         },
         {
-          title: 'Measure 4–20mA Loop Current',
-          text: 'Move the leads FIRST: Red to TB2-08 (+), Black to TB2-09 (−). Only then turn the dial to mA → 0.00 mA! (Turning to mA with the leads still across 24V blows the meter fuse.)',
-          why: 'Confirms zero loop current is flowing through the 1769-IF4 analog input card\'s 250 Ω precision resistor.',
+          title: 'Check the Loop With DC Volts',
+          text: 'Keep the DMM on V⎓. Put Red on TB2-08 (+) and Black on TB2-09 (−) → reads the full 24.10 VDC! A healthy loop would read only 1–5 V here (3.5 V at 14 mA).',
+          why: 'These terminals sit across the PLC card\'s 250 Ω input, so V = I × R turns 4–20 mA into 1–5 V. Seeing full supply voltage means no current is flowing: the loop is open. A meter in mA must go in SERIES, which means lifting a wire. Placed across these two terminals it would be in parallel and carry the current around the card.',
           targetNode: 'TB2_08',
-          check: s => (s.dmmMode === 'MA' && !s.mAFuseBlown && ((s.redProbe === 'TB2_08' && s.blackProbe === 'TB2_09') || (s.redProbe === 'TB2_09' && s.blackProbe === 'TB2_08'))) || s.faultRepaired
+          check: s => s.diagnosedFault || s.faultRepaired
         },
         {
           title: 'De-Energize & Apply LOTO',
@@ -4257,6 +4270,7 @@
       state.deadVerified = false;
       state.reLiveVerified = false;
       state.unprovenMeterWarned = false;
+      state.shuntWarned = false;
       state.lastSafetyWarnKey = '';
       state.startTimeMs = Date.now();
       state.logs = [];
