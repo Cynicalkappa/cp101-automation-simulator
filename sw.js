@@ -1,8 +1,10 @@
-const CACHE_NAME = 'cp101-lab-v7';
+const CACHE_NAME = 'cp101-lab-v8';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './program.css',
+  './program.js',
   './manifest.webmanifest',
   './apple-touch-icon.png',
   './icon-192.png',
