@@ -171,13 +171,14 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)] mr-0.5">Meter:</span>
-              <div class="grid grid-cols-6 gap-1 flex-1 min-w-[240px] max-w-[360px]">
+              <div class="grid grid-cols-7 gap-1 flex-1 min-w-[240px] max-w-[420px]">
                 <button data-dmm="OFF" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">OFF</button>
                 <button data-dmm="VAC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V~</button>
                 <button data-dmm="VDC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V⎓</button>
                 <button data-dmm="OHM" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">Ω</button>
                 <button data-dmm="CONT" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">)))</button>
                 <button data-dmm="MA" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">mA</button>
+                <button data-dmm="AMP" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200" title="Clamp-On AC Ammeter (480V motor leads)">A~</button>
               </div>
             </div>
           </div>
@@ -254,15 +255,19 @@
             <button data-tab="schematic" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Wiring Prints</button>
             <button data-tab="ladder" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Studio 5000</button>
             <button data-tab="machine" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Conveyor Cell</button>
+            <button data-tab="hmi" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">PanelView HMI</button>
             <button data-tab="coach" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Coach &amp; Ticket</button>
           </div>
 
           <!-- TAB 1: WIRING PRINTS -->
           <div id="tab-schematic" class="tab-pane space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-              <span>NFPA 79 Prints — Tap any terminal dot to probe</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btnPowerFlow" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-400 font-semibold transition">Power Flow: ON</button>
+                <span id="powerFlowLegend" class="hidden sm:inline text-xs">480V amber • 120V red • 24V blue</span>
+              </div>
               <select id="schemSheet" class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1 font-medium">
-                <option value="power">Sheet 1: 480V / 120V / 24VDC Power</option>
+                <option value="power">Sheet 1: 480V (L1/L2/L3) / 120V / 24V</option>
                 <option value="safety">Sheet 2: Safety Relay &amp; PLC Inputs</option>
                 <option value="outputs">Sheet 3: Outputs, VFD, M1 &amp; 4–20mA</option>
                 <option value="field">Sheet 4: PX1 &amp; PE1 Sensors, START, MTR2</option>
@@ -270,6 +275,54 @@
             </div>
             <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[#0b1220]" style="-webkit-overflow-scrolling: touch;">
               <svg id="schemSvg" viewBox="0 0 600 370" class="w-full min-w-[440px] h-auto block select-none"></svg>
+            </div>
+          </div>
+
+          <!-- TAB 5: PANELVIEW PLUS HMI ALARM & DIAGNOSTICS SCREEN -->
+          <div id="tab-hmi" class="tab-pane hidden space-y-2.5 text-xs">
+            <div class="rounded-xl border-2 border-slate-600 bg-[#0b1220] p-3 space-y-2.5 text-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black tracking-wider text-xs">AB</span>
+                  <span class="font-bold text-slate-100">PanelView Plus 7 • CP-101 Cell</span>
+                </div>
+                <div class="flex items-center gap-2 mono">
+                  <span id="hmiModePill" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 font-bold">AUTO</span>
+                  <span id="hmiStatePill" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold">READY</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mono">
+                <div class="rounded-lg bg-slate-900 border border-slate-700 p-2">
+                  <div class="text-slate-400 text-xs">Main Belt</div>
+                  <div id="hmiHz" class="text-base font-black text-sky-400">0.0 Hz</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 border border-slate-700 p-2">
+                  <div class="text-slate-400 text-xs">VFD / M1 Amps</div>
+                  <div id="hmiAmps" class="text-base font-black text-amber-400">0.0 / 0.0 A</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 border border-slate-700 p-2">
+                  <div class="text-slate-400 text-xs">Speed Ref</div>
+                  <div id="hmiMa" class="text-base font-black text-emerald-400">14.0 mA</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 border border-slate-700 p-2">
+                  <div class="text-slate-400 text-xs">Parts Sorted</div>
+                  <div id="hmiCount" class="text-base font-black text-slate-100">0</div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold uppercase tracking-wider text-slate-400">Active Alarms</span>
+                  <button id="btnHmiAck" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold">Clear History</button>
+                </div>
+                <div id="hmiActiveAlarms" class="space-y-1"></div>
+              </div>
+
+              <div class="space-y-1">
+                <span class="font-bold uppercase tracking-wider text-slate-400">Alarm History (Newest First)</span>
+                <div id="hmiAlarmHistory" class="space-y-1 max-h-[120px] overflow-y-auto mono text-xs"></div>
+              </div>
             </div>
           </div>
 
@@ -348,13 +401,14 @@
                     <div id="dmmBar" class="h-full bg-slate-900/75 transition-all duration-100" style="width: 48%"></div>
                   </div>
                 </div>
-                <div class="grid grid-cols-6 gap-1">
+                <div class="grid grid-cols-7 gap-1">
                   <button data-dmm="OFF" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">OFF</button>
                   <button data-dmm="VAC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V~</button>
                   <button data-dmm="VDC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V⎓</button>
                   <button data-dmm="OHM" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">Ω</button>
                   <button data-dmm="CONT" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">)))</button>
                   <button data-dmm="MA" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">mA</button>
+                  <button data-dmm="AMP" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200" title="Clamp-On AC Ammeter (480V motor leads)">A~</button>
                 </div>
               </div>
             </div>
@@ -397,23 +451,72 @@
   </div>
 
 
-  <!-- SAVED LOCAL PROGRESS & MASTERY MODAL -->
+  <!-- SAVED LOCAL PROGRESS, SHIFT SCORECARD & DEVICE SYNC MODAL -->
   <div id="progressModal" class="modal-backdrop hidden">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 w-full max-w-[680px] max-h-[78vh] overflow-y-auto shadow-xl space-y-3 text-xs">
-      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 w-full max-w-[680px] max-h-[82vh] overflow-y-auto shadow-xl space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
         <div>
-          <div class="text-sm font-bold text-[var(--foreground)]">CP-101 Technician Training Progress</div>
+          <div class="text-sm font-bold text-[var(--foreground)]">CP-101 Shift Scorecard &amp; Training Progress</div>
           <div id="progressSummaryText" class="text-[var(--muted-foreground)] mt-0.5">Saved locally on this device • Works offline</div>
         </div>
-        <button id="btnCloseProgress" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Close</button>
+        <div class="flex items-center gap-1.5">
+          <button id="btnOpenInstructor" class="px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-500 font-bold">Instructor Mode</button>
+          <button id="btnCloseProgress" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Close</button>
+        </div>
       </div>
+
+      <!-- SHIFT SCORECARD KPI STRIP -->
+      <div id="scorecardKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mono"></div>
+
       <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
         <div id="progressMasterBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
       </div>
+
+      <!-- CROSS-DEVICE SYNC (iPad <-> Pixel Fold) & EXPORT -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-[var(--foreground)]">Sync Between Devices (iPad ↔ Phone) &amp; Export</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnCopySyncCode" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-400 font-semibold">Copy Sync Code</button>
+            <button id="btnPasteSyncCode" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] font-semibold">Import Code</button>
+            <button id="btnExportJson" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] font-semibold">Export JSON</button>
+            <label class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] font-semibold cursor-pointer">
+              Import JSON
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div id="syncStatusMsg" class="hidden text-xs text-emerald-500 font-semibold"></div>
+      </div>
+
       <div id="progressList" class="space-y-1.5"></div>
-      <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-        <span class="text-[var(--muted-foreground)]">Tip on iPad Safari: tap Share → Add to Home Screen for full-screen offline use.</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <span class="text-[var(--muted-foreground)]">Tip: Use "Copy Sync Code" to transfer progress offline between your iPad and Pixel Fold.</span>
         <button id="btnClearProgress" class="px-2.5 py-1.5 rounded-lg border border-red-500/40 bg-red-500/10 text-red-500 font-semibold">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTRUCTOR / CUSTOM FAULT BUILDER MODAL -->
+  <div id="instructorModal" class="modal-backdrop hidden">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 w-full max-w-[640px] max-h-[82vh] overflow-y-auto shadow-xl space-y-3 text-xs">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+        <div>
+          <div class="text-sm font-bold text-[var(--foreground)]">Instructor Mode — Custom &amp; Compound Faults</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">Select 1 or more faults, then hand the device to a technician in blind Work Order mode.</div>
+        </div>
+        <button id="btnCloseInstructor" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Close</button>
+      </div>
+      <div id="instructorFaultGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <label class="flex items-center gap-2 font-semibold text-[var(--foreground)]">
+          <input id="chkInstructorBlind" type="checkbox" checked />
+          Lock into Blind Work Order Mode
+        </label>
+        <div class="flex items-center gap-2">
+          <button id="btnInstructorRandom" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-semibold">Pick 2 Random</button>
+          <button id="btnInstructorInject" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Inject &amp; Hand Off</button>
+        </div>
       </div>
     </div>
   </div>
@@ -424,12 +527,15 @@
     // 1. SINGLE-SOURCE-OF-TRUTH TEST POINTS (PANEL + SCHEMATIC + FIELD + BENCH)
     // =========================================================================
     const NODES = {
-      DISC1_LINE_L1: { label: 'DISC1 Line L1 (480VAC 3Φ)', short: 'DISC-IN L1', domain: 'AC480', phase: 'L1', panelPos: [50, 52] },
-      DISC1_LINE_L2: { label: 'DISC1 Line L2 (480VAC 3Φ)', short: 'DISC-IN L2', domain: 'AC480', phase: 'L2', panelPos: [92, 52] },
-      DISC1_LOAD_L1: { label: 'DISC1 Load L1 (480VAC Bus)', short: 'DISC-OUT L1', domain: 'AC480', phase: 'L1', panelPos: [50, 148] },
-      DISC1_LOAD_L2: { label: 'DISC1 Load L2 (480VAC Bus)', short: 'DISC-OUT L2', domain: 'AC480', phase: 'L2', panelPos: [92, 148] },
-      CB1_LOAD_L1:   { label: 'CB1 Load L1 (480V Motor Bus)', short: 'CB1-L1', domain: 'AC480', phase: 'L1', panelPos: [137, 148] },
-      CB1_LOAD_L2:   { label: 'CB1 Load L2 (480V Motor Bus)', short: 'CB1-L2', domain: 'AC480', phase: 'L2', panelPos: [165, 148] },
+      DISC1_LINE_L1: { label: 'DISC1 Line L1 (480VAC 3Φ)', short: 'DISC-IN L1', domain: 'AC480', phase: 'L1', panelPos: [44, 52] },
+      DISC1_LINE_L2: { label: 'DISC1 Line L2 (480VAC 3Φ)', short: 'DISC-IN L2', domain: 'AC480', phase: 'L2', panelPos: [71, 52] },
+      DISC1_LINE_L3: { label: 'DISC1 Line L3 (480VAC 3Φ)', short: 'DISC-IN L3', domain: 'AC480', phase: 'L3', panelPos: [98, 52] },
+      DISC1_LOAD_L1: { label: 'DISC1 Load L1 (480VAC Bus)', short: 'DISC-OUT L1', domain: 'AC480', phase: 'L1', panelPos: [44, 148] },
+      DISC1_LOAD_L2: { label: 'DISC1 Load L2 (480VAC Bus)', short: 'DISC-OUT L2', domain: 'AC480', phase: 'L2', panelPos: [71, 148] },
+      DISC1_LOAD_L3: { label: 'DISC1 Load L3 (480VAC Bus)', short: 'DISC-OUT L3', domain: 'AC480', phase: 'L3', panelPos: [98, 148] },
+      CB1_LOAD_L1:   { label: 'CB1 Load L1 (480V Motor Bus)', short: 'CB1-L1', domain: 'AC480', phase: 'L1', panelPos: [132, 148] },
+      CB1_LOAD_L2:   { label: 'CB1 Load L2 (480V Motor Bus)', short: 'CB1-L2', domain: 'AC480', phase: 'L2', panelPos: [151, 148] },
+      CB1_LOAD_L3:   { label: 'CB1 Load L3 (480V Motor Bus)', short: 'CB1-L3', domain: 'AC480', phase: 'L3', panelPos: [170, 148] },
       CB2_LOAD_L1:   { label: 'CB2 Load L1 (480V CPT H1)', short: 'CB2-L1', domain: 'AC480', phase: 'L1', panelPos: [197, 148] },
       CB2_LOAD_L2:   { label: 'CB2 Load L2 (480V CPT H4)', short: 'CB2-L2', domain: 'AC480', phase: 'L2', panelPos: [225, 148] },
       CPT1_X1:       { label: 'CPT1 X1 (120VAC Hot)', short: 'CPT-X1', domain: 'AC120', panelPos: [292, 146] },
@@ -456,8 +562,9 @@
       VFD1_STO:      { label: 'VFD1 STO S1/S2 (+24V Safe Torque Off)', short: 'VFD-STO', domain: 'DC24', panelPos: [736, 206] },
       VFD1_DI2:      { label: 'VFD1 Term 02 (Start Digital In)', short: 'VFD-T02', domain: 'DC24', panelPos: [812, 206] },
       M1_A1:         { label: 'M1 Contactor Coil A1 (via OL1 95-96)', short: 'M1-A1', domain: 'DC24', panelPos: [724, 354] },
-      M1_T1:         { label: 'M1 Load T1 (480V MTR2 L1)', short: 'M1-T1', domain: 'AC480', phase: 'L1', panelPos: [712, 424] },
-      M1_T2:         { label: 'M1 Load T2 (480V MTR2 L2)', short: 'M1-T2', domain: 'AC480', phase: 'L2', panelPos: [740, 424] },
+      M1_T1:         { label: 'M1 Load T1 (480V MTR2 L1)', short: 'M1-T1', domain: 'AC480', phase: 'L1', panelPos: [708, 424] },
+      M1_T2:         { label: 'M1 Load T2 (480V MTR2 L2)', short: 'M1-T2', domain: 'AC480', phase: 'L2', panelPos: [729, 424] },
+      M1_T3:         { label: 'M1 Load T3 (480V MTR2 L3)', short: 'M1-T3', domain: 'AC480', phase: 'L3', panelPos: [750, 424] },
       CR2_NO_OUT:    { label: 'CR2 NO Pin 14 (SOL1 Out)', short: 'CR2-14', domain: 'DC24', panelPos: [640, 360] },
       TB2_01:        { label: 'TB2-01 (Local:1:I.Data.5 PX1 Sig)', short: 'TB2-01', domain: 'DC24', panelPos: [614, 560] },
       TB2_02:        { label: 'TB2-02 (Local:1:I.Data.6 PE1 Sig)', short: 'TB2-02', domain: 'DC24', panelPos: [662, 560] },
@@ -604,6 +711,30 @@
         complaint: '"Main conveyor stalled with a loud groan and PowerFlex 525 is flashing F007!"',
         faultKey: 'vfd_f007_jam', requiresLoto: true,
         initialState: { sr1Latched: true, running: false, vfdFault: 'F007', beltJammed: true }
+      },
+      {
+        id: 'm5_single_phase', module: 'MOD 5 • 3-PHASE',
+        blindTitle: 'WO-501: Discharge Motor Hums & Won\'t Turn',
+        title: 'M5-01: Single-Phased 480V Contactor (Burnt M1 L2 Pole)',
+        complaint: '"Discharge roller motor MTR2 just hums loudly and won\'t turn when we start the line—M1 pulls in and T1–T3 read 480V!"',
+        faultKey: 'm1_single_phase', requiresLoto: true,
+        initialState: { sr1Latched: true, running: true }
+      },
+      {
+        id: 'm5_vfd_p046', module: 'MOD 5 • VFD HIM',
+        blindTitle: 'WO-502: Term 02 Has 24V, VFD Ignores Start',
+        title: 'M5-02: PowerFlex 525 P046 Start Source Set to Keypad',
+        complaint: '"Night shift pressed buttons on the PowerFlex keypad. Term 02 gets 24V and there are no faults, yet the drive sits at rdy!"',
+        faultKey: 'vfd_param_p046', requiresLoto: false,
+        initialState: { sr1Latched: true, running: true, vfdP046: '1: Keypad' }
+      },
+      {
+        id: 'm5_cr1_welded', module: 'MOD 5 • RELAYS',
+        blindTitle: 'WO-503: Conveyor Keeps Running After STOP',
+        title: 'M5-03: Welded CR1 Run Relay Output Contact (13–14)',
+        complaint: '"Pressing STOP (PB2) turns off the PLC Run light, but the conveyor keeps running until someone hits E-Stop!"',
+        faultKey: 'cr1_welded', requiresLoto: true,
+        initialState: { sr1Latched: true, running: false }
       }
     ];
 
@@ -615,6 +746,7 @@
       mode: 'guided',
       activeTab: 'schematic',
       schemSheet: 'power',
+      powerFlowOn: true,
 
       // Hardware switches & removable parts
       disc1On: true,
@@ -650,15 +782,23 @@
       prevS34High: false,
       ol1Tripped: false,
       vfdFault: null,
+      vfdP046: '2: DigIn TrmBlk',
       vfdBusVolts: 650,
       rollerJammed: false,
       beltJammed: false,
 
-      // Fault & closeout state
+      // Fault & closeout state (supports Instructor compound faults too!)
       activeFault: null,
+      customFaults: null,     // null for standard tickets; Set<string> for Instructor compound mode
+      customFaultList: [],    // original injected fault keys for Instructor closeout display
       faultRepaired: false,
       verifiedHealthyTicks: 0,
       ticketClosed: false,
+
+      // PanelView HMI state
+      partsSorted: 0,
+      hmiAlarms: [],
+      hmiPrevAlarmKeys: new Set(),
 
       // PLC state
       plcPowered: true,
@@ -678,6 +818,7 @@
       cr1Energized: false,
       cr2Energized: false,
       m1Energized: false,
+      m1Amps: 0,
       vfdHz: 0,
       vfdAmps: 0,
       vfdState: 'READY',
@@ -788,6 +929,24 @@
       const sum = document.getElementById('progressSummaryText');
       if (sum) sum.textContent = `${cleared} of ${total} tickets cleared (${soloCount} verified solo Work Orders) • Saved locally on this device`;
 
+      const kpiEl = document.getElementById('scorecardKpis');
+      if (kpiEl) {
+        const recs = faultScenarios.map(s => prog[s.id]).filter(r => r && r.completed);
+        const avgScore = recs.length ? Math.round(recs.reduce((a, r) => a + (r.bestScore || 0), 0) / recs.length) : 0;
+        const zeroFlagCnt = recs.filter(r => r.zeroSafety).length;
+        const avgSec = recs.length ? Math.round(recs.reduce((a, r) => a + (r.bestTimeSec || 0), 0) / recs.length) : 0;
+        kpiEl.innerHTML = [
+          ['Cleared', `${cleared}/${total}`, 'text-emerald-500'],
+          ['Solo Clears', `${soloCount}`, 'text-amber-500'],
+          ['Avg Score', recs.length ? `${avgScore}/100` : '—', 'text-sky-400'],
+          ['0-Flag / Avg', recs.length ? `${zeroFlagCnt} • ${formatTime(avgSec)}` : '—', 'text-[var(--foreground)]']
+        ].map(([lbl, val, col]) => `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2">
+            <div class="text-[var(--muted-foreground)]">${lbl}</div>
+            <div class="text-sm font-extrabold ${col}">${val}</div>
+          </div>`).join('');
+      }
+
       const list = document.getElementById('progressList');
       if (list) {
         list.innerHTML = faultScenarios.map(sc => {
@@ -813,6 +972,39 @@
           });
         });
       }
+    }
+
+    function mergeProgressObject(incoming) {
+      if (!incoming || typeof incoming !== 'object') throw new Error('Invalid progress format');
+      const cur = loadProgress();
+      let merged = 0;
+      Object.entries(incoming).forEach(([id, r]) => {
+        if (!r || typeof r !== 'object' || !r.completed) return;
+        const prev = cur[id] || {};
+        cur[id] = {
+          completed: true,
+          completions: Math.max(prev.completions || 0, r.completions || 1),
+          bestScore: Math.max(prev.bestScore || 0, Number(r.bestScore) || 0),
+          bestTimeSec: prev.bestTimeSec !== undefined ? Math.min(prev.bestTimeSec, Number(r.bestTimeSec) || 9999) : (Number(r.bestTimeSec) || 0),
+          zeroSafety: Boolean(prev.zeroSafety || r.zeroSafety),
+          soloCleared: Boolean(prev.soloCleared || r.soloCleared)
+        };
+        merged += 1;
+      });
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(cur)); } catch (_) {}
+      refreshProgressUI();
+      return merged;
+    }
+
+    function encodeSyncCode() {
+      const payload = JSON.stringify({ v: 1, p: loadProgress() });
+      return 'CP101:' + btoa(unescape(encodeURIComponent(payload)));
+    }
+
+    function decodeSyncCode(code) {
+      const raw = String(code || '').trim().replace(/^CP101:/i, '');
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      return parsed.p || parsed;
     }
 
     function applyTheme(theme) {
@@ -856,7 +1048,22 @@
     }
 
     function activeFaultNow() {
+      if (state.customFaults) return state.customFaults.size ? [...state.customFaults][0] : null;
       return state.faultRepaired ? null : state.activeFault;
+    }
+
+    function hasFault(k) {
+      if (state.customFaults) return state.customFaults.has(k);
+      return !state.faultRepaired && state.activeFault === k;
+    }
+
+    function markFaultFixed(k) {
+      if (state.customFaults) {
+        state.customFaults.delete(k);
+        if (state.customFaults.size === 0) state.faultRepaired = true;
+      } else {
+        state.faultRepaired = true;
+      }
     }
 
     // =========================================================================
@@ -865,6 +1072,7 @@
     const PH_ZERO = [0, 0];
     const PH_L1   = [277.128, 0];         // 277.1V ∠ 0° (480Y/277V Phase A)
     const PH_L2   = [-138.564, -240.0];   // 277.1V ∠ -120° (|L1-L2| = 480.00V exact)
+    const PH_L3   = [-138.564, 240.0];    // 277.1V ∠ +120° (|L2-L3| = |L1-L3| = 480.00V exact)
     const PH_120  = [104.269, 60.200];    // 120.4V ∠ +30° (CPT1 secondary in phase with L1-L2)
 
     // Credit a diagnosis only when the reading on the meter actually proves the active fault:
@@ -882,84 +1090,94 @@
       const vdc = m === 'VDC';
       const ohm = (m === 'OHM' || m === 'CONT') && !state.dmmDisplay.liveErr;
       const bench = s => ohm && pairIs('BENCH_A', 'BENCH_B') && state.selectedSvc === s;
-      // Open contact/wire: 0V after it, full supply across it, or no continuity through it when dead
       const openBetween = (src, out) => (vdc && live(src) && (to0V(out) || pairIs(src, out))) || (ohm && pairIs(src, out));
 
-      let proved = false;
-      if (f === 'fu2_blown') {
-        proved = (m === 'VAC' && live('CPT1_X1') && state.fuses.fu2.installed && (pairIs('FU2_LOAD', 'CPT1_X2') || pairIs('FU2_LOAD', 'CPT1_X1'))) ||
+      const checkOne = (fk) => {
+        if (fk === 'fu2_blown') {
+          return (m === 'VAC' && live('CPT1_X1') && state.fuses.fu2.installed && (pairIs('FU2_LOAD', 'CPT1_X2') || pairIs('FU2_LOAD', 'CPT1_X1'))) ||
                  (ohm && state.fuses.fu2.installed && pairIs('CPT1_X1', 'FU2_LOAD')) ||
                  (bench('fu2') && !state.fuses.fu2.installed);
-      } else if (f === 'fu5_blown') {
-        proved = (state.fuses.fu5.installed && (openBetween('PS1_POS', 'FU5_LOAD') || openBetween('PS1_POS', 'TB2_03'))) ||
+        } else if (fk === 'fu5_blown') {
+          return (state.fuses.fu5.installed && (openBetween('PS1_POS', 'FU5_LOAD') || openBetween('PS1_POS', 'TB2_03'))) ||
                  (bench('fu5') && !state.fuses.fu5.installed);
-      } else if (f === 'field_24v_short') {
-        // PS1 recovering when FU5 is pulled isolates the branch; a low 1.8V reading alone is only the symptom
-        proved = (!state.fuses.fu5.installed && live('PS1_POS')) ||
+        } else if (fk === 'field_24v_short') {
+          return (!state.fuses.fu5.installed && live('PS1_POS')) ||
                  (ohm && ['FU5_LOAD', 'TB2_03', 'PX1_BRN', 'PE1_BRN'].some(to0V));
-      } else if (f === 'pb3_open_nc') {
-        proved = !state.estopPressed &&
-                 (state.pb3Removed ? bench('pb3') : openBetween('FU4_LOAD', 'ESTOP_OUT'));
-      } else if (f === 'cr1_open_coil') {
-        proved = state.cr1Installed
-          ? (vdc && live('CR1_A1') && to0V('CR1_A1')) || (ohm && (to0V('CR1_A1') || to0V('TB1_20')))
-          : bench('cr1');
-      } else if (f === 'ol1_tripped') {
-        proved = (vdc && live('TB1_16') && to0V('TB1_16')) || (state.rollerJammed && state.selectedSvc === 'roller_jam');
-      } else if (f === 'gs1_misaligned') {
-        proved = state.guardClosed && openBetween('FU4_LOAD', 'GUARD_OUT');
-      } else if (f === 'sr1_open_reset') {
-        proved = state.pbResetHeld && openBetween('FU4_LOAD', 'SR1_S34');
-      } else if (f === 'sr1_bad_out') {
-        // The contact is only commanded closed while SR1 is latched, so this one can only be proved live
-        proved = state.sr1Latched && vdc && (openBetween('FU4_LOAD', 'DC24_SAFE') || openBetween('FU4_LOAD', 'VFD1_STO'));
-      } else if (f === 'px1_dead') {
-        proved = vdc && state.metalAtPx1 && live('PX1_BRN') && (to0V('TB2_01') || pairIs('PX1_BRN', 'TB2_01'));
-      } else if (f === 'pe1_open_0v') {
-        proved = (vdc && live('PE1_BRN') && (pairIs('PE1_BRN', 'PE1_BLU') || to0V('PE1_BLU'))) || (ohm && to0V('PE1_BLU'));
-      } else if (f === 'spd_open_loop') {
-        const loopSupply = live('FU3_LOAD') || live('FU5_LOAD');
-        // mA across these terminals is in parallel with the card, so it bypasses the break and proves nothing
-        proved = (ohm && pairIs('TB2_08', 'TB2_09')) || (vdc && loopSupply && (pairIs('TB2_08', 'TB2_09') || to0V('TB2_08')));
-      } else if (f === 'vfd_open_di2') {
-        proved = openBetween('CR1_NO_OUT', 'VFD1_DI2');
-      } else if (f === 'cr1_loose_term') {
-        proved = state.cr1Installed && ((vdc && live('TB1_20') && (to0V('CR1_A1') || pairIs('TB1_20', 'CR1_A1'))) ||
+        } else if (fk === 'pb3_open_nc') {
+          return !state.estopPressed && (state.pb3Removed ? bench('pb3') : openBetween('FU4_LOAD', 'ESTOP_OUT'));
+        } else if (fk === 'cr1_open_coil') {
+          return state.cr1Installed
+            ? (vdc && live('CR1_A1') && to0V('CR1_A1')) || (ohm && (to0V('CR1_A1') || to0V('TB1_20')))
+            : bench('cr1');
+        } else if (fk === 'ol1_tripped') {
+          return (vdc && live('TB1_16') && to0V('TB1_16')) || (state.rollerJammed && state.selectedSvc === 'roller_jam');
+        } else if (fk === 'gs1_misaligned') {
+          return state.guardClosed && openBetween('FU4_LOAD', 'GUARD_OUT');
+        } else if (fk === 'sr1_open_reset') {
+          return state.pbResetHeld && openBetween('FU4_LOAD', 'SR1_S34');
+        } else if (fk === 'sr1_bad_out') {
+          return state.sr1Latched && vdc && (openBetween('FU4_LOAD', 'DC24_SAFE') || openBetween('FU4_LOAD', 'VFD1_STO'));
+        } else if (fk === 'px1_dead') {
+          return vdc && state.metalAtPx1 && live('PX1_BRN') && (to0V('TB2_01') || pairIs('PX1_BRN', 'TB2_01'));
+        } else if (fk === 'pe1_open_0v') {
+          return (vdc && live('PE1_BRN') && (pairIs('PE1_BRN', 'PE1_BLU') || to0V('PE1_BLU'))) || (ohm && to0V('PE1_BLU'));
+        } else if (fk === 'spd_open_loop') {
+          const loopSupply = live('FU3_LOAD') || live('FU5_LOAD');
+          return (ohm && pairIs('TB2_08', 'TB2_09')) || (vdc && loopSupply && (pairIs('TB2_08', 'TB2_09') || to0V('TB2_08')));
+        } else if (fk === 'vfd_open_di2') {
+          return openBetween('CR1_NO_OUT', 'VFD1_DI2');
+        } else if (fk === 'cr1_loose_term') {
+          return state.cr1Installed && ((vdc && live('TB1_20') && (to0V('CR1_A1') || pairIs('TB1_20', 'CR1_A1'))) ||
                  (ohm && (pairIs('TB1_20', 'CR1_A1') || to0V('TB1_20'))));
-      } else if (f === 'vfd_f007_jam') {
-        proved = state.beltJammed && state.selectedSvc === 'belt_jam';
-      }
-      if (proved) state.diagnosedFault = true;
+        } else if (fk === 'vfd_f007_jam') {
+          return state.beltJammed && state.selectedSvc === 'belt_jam';
+        } else if (fk === 'm1_single_phase') {
+          return (m === 'VAC' && state.m1Energized && (pairIs('M1_T1', 'M1_T2') || pairIs('M1_T2', 'M1_T3') || pairIs('CB1_LOAD_L2', 'M1_T2'))) ||
+                 (m === 'AMP' && state.m1Energized && (r === 'M1_T2' || b === 'M1_T2'));
+        } else if (fk === 'vfd_param_p046') {
+          return (vdc && live('VFD1_DI2') && (to0V('VFD1_DI2') || to0V('VFD1_STO'))) ||
+                 (state.selectedSvc === 'vfd1' && live('VFD1_DI2'));
+        } else if (fk === 'cr1_welded') {
+          return (vdc && !state.plcOut.cmdRun && live('DC24_SAFE') && (to0V('CR1_NO_OUT') || pairIs('DC24_SAFE', 'CR1_NO_OUT'))) ||
+                 (ohm && !state.disc1On && pairIs('DC24_SAFE', 'CR1_NO_OUT'));
+        }
+        return false;
+      };
+
+      const activeList = state.customFaults ? [...state.customFaults] : [f];
+      if (activeList.some(checkOne)) state.diagnosedFault = true;
     }
 
     function stepSimulation(dtMs) {
-      const f = activeFaultNow();
       const v = {};
       const ac = {};
 
-      // 480VAC 3-Phase Distribution (Phase-to-Phase L1 & L2)
+      // 480VAC 3-Phase Distribution (Phase-to-Phase L1, L2 & L3)
       v.DISC1_LINE_L1 = 277.1; ac.DISC1_LINE_L1 = PH_L1;
       v.DISC1_LINE_L2 = 277.1; ac.DISC1_LINE_L2 = PH_L2;
+      v.DISC1_LINE_L3 = 277.1; ac.DISC1_LINE_L3 = PH_L3;
       v.DISC1_LOAD_L1 = state.disc1On ? 277.1 : 0.0; ac.DISC1_LOAD_L1 = state.disc1On ? PH_L1 : PH_ZERO;
       v.DISC1_LOAD_L2 = state.disc1On ? 277.1 : 0.0; ac.DISC1_LOAD_L2 = state.disc1On ? PH_L2 : PH_ZERO;
+      v.DISC1_LOAD_L3 = state.disc1On ? 277.1 : 0.0; ac.DISC1_LOAD_L3 = state.disc1On ? PH_L3 : PH_ZERO;
       const cb1Live = state.disc1On && state.cb1On;
       const cb2Live = state.disc1On && state.cb2On;
       v.CB1_LOAD_L1 = cb1Live ? 277.1 : 0.0; ac.CB1_LOAD_L1 = cb1Live ? PH_L1 : PH_ZERO;
       v.CB1_LOAD_L2 = cb1Live ? 277.1 : 0.0; ac.CB1_LOAD_L2 = cb1Live ? PH_L2 : PH_ZERO;
+      v.CB1_LOAD_L3 = cb1Live ? 277.1 : 0.0; ac.CB1_LOAD_L3 = cb1Live ? PH_L3 : PH_ZERO;
       v.CB2_LOAD_L1 = cb2Live ? 277.1 : 0.0; ac.CB2_LOAD_L1 = cb2Live ? PH_L1 : PH_ZERO;
       v.CB2_LOAD_L2 = cb2Live ? 277.1 : 0.0; ac.CB2_LOAD_L2 = cb2Live ? PH_L2 : PH_ZERO;
 
       // 120VAC Control (CPT1 Secondary X1-X2, X2 bonded to ground)
       v.CPT1_X2  = 0.0; ac.CPT1_X2 = PH_ZERO;
       v.CPT1_X1  = cb2Live ? 120.4 : 0.0; ac.CPT1_X1 = cb2Live ? PH_120 : PH_ZERO;
-      const fu2Ok = state.fuses.fu2.installed && f !== 'fu2_blown';
+      const fu2Ok = state.fuses.fu2.installed && !hasFault('fu2_blown');
       v.FU2_LOAD = (v.CPT1_X1 > 100 && fu2Ok) ? 120.4 : 0.0; ac.FU2_LOAD = (v.CPT1_X1 > 100 && fu2Ok) ? PH_120 : PH_ZERO;
 
       // 24VDC Power Supply & Branch Fuses
       v.DC0_COM = 0.0;
       const ps1Powered = v.FU2_LOAD > 100;
-      const fu5Ok = state.fuses.fu5.installed && f !== 'fu5_blown';
-      state.ps1Foldback = ps1Powered && (f === 'field_24v_short') && fu5Ok;
+      const fu5Ok = state.fuses.fu5.installed && !hasFault('fu5_blown');
+      state.ps1Foldback = ps1Powered && hasFault('field_24v_short') && fu5Ok;
       v.PS1_POS = !ps1Powered ? 0.0 : (state.ps1Foldback ? 1.8 : 24.1);
 
       v.FU3_LOAD = state.fuses.fu3.installed ? v.PS1_POS : 0.0;
@@ -968,11 +1186,11 @@
       v.TB2_03   = v.FU5_LOAD;
 
       // Safety Chain (Guardmaster 440R Monitored Manual Reset: requires CH1+CH2 OK, then fresh S34 press & release!)
-      const pb3Closed = !state.estopPressed && !state.pb3Removed && f !== 'pb3_open_nc';
-      const gs1Closed = state.guardClosed && f !== 'gs1_misaligned';
+      const pb3Closed = !state.estopPressed && !state.pb3Removed && !hasFault('pb3_open_nc');
+      const gs1Closed = state.guardClosed && !hasFault('gs1_misaligned');
       v.ESTOP_OUT = pb3Closed ? v.FU4_LOAD : 0.0;      // SR1 S12 (CH1)
       v.GUARD_OUT = gs1Closed ? v.FU4_LOAD : 0.0;      // SR1 S22 (CH2)
-      v.SR1_S34   = (state.pbResetHeld && f !== 'sr1_open_reset') ? v.FU4_LOAD : 0.0; // SR1 S34 (Reset)
+      v.SR1_S34   = (state.pbResetHeld && !hasFault('sr1_open_reset')) ? v.FU4_LOAD : 0.0; // SR1 S34 (Reset)
       const srChannelsOk = v.FU4_LOAD >= 18 && v.ESTOP_OUT >= 18 && v.GUARD_OUT >= 18;
       const s34High = v.SR1_S34 >= 18;
       if (!srChannelsOk) {
@@ -989,7 +1207,7 @@
         }
       }
       state.prevS34High = s34High;
-      v.DC24_SAFE = (state.sr1Latched && v.FU4_LOAD >= 18 && f !== 'sr1_bad_out') ? v.FU4_LOAD : 0.0; // SR1 13-14 Output
+      v.DC24_SAFE = (state.sr1Latched && v.FU4_LOAD >= 18 && !hasFault('sr1_bad_out')) ? v.FU4_LOAD : 0.0; // SR1 13-14 Output
 
       // Field Sensors
       v.PX1_BRN = v.FU5_LOAD;
@@ -997,10 +1215,10 @@
       const px1Pwr = (v.PX1_BRN - v.PX1_BLU) >= 18.0;
       const metalAtPx1 = state.holdMetalTarget || state.boxes.some(b => b.metal && !b.diverted && b.x >= 200 && b.x <= 252);
       state.metalAtPx1 = metalAtPx1;
-      v.TB2_01 = (px1Pwr && metalAtPx1 && f !== 'px1_dead') ? v.PX1_BRN : 0.0;
+      v.TB2_01 = (px1Pwr && metalAtPx1 && !hasFault('px1_dead')) ? v.PX1_BRN : 0.0;
 
       v.PE1_BRN = v.FU5_LOAD;
-      v.PE1_BLU = (f === 'pe1_open_0v') ? Math.max(0, v.PE1_BRN - 0.6) : 0.0;
+      v.PE1_BLU = hasFault('pe1_open_0v') ? Math.max(0, v.PE1_BRN - 0.6) : 0.0;
       const pe1Pwr = (v.PE1_BRN - v.PE1_BLU) >= 18.0;
       const boxAtPe1 = state.boxes.some(b => !b.diverted && b.x >= 472 && b.x <= 514) || state.beltJammed;
       // PE1 is Light-Operate (24V when beam clear, 0V when blocked or unpowered)
@@ -1025,12 +1243,10 @@
       v.TB1_16 = state.ol1Tripped ? v.FU3_LOAD : 0.0;      // Local:1:I.Data.8 OL1_Trip (E1 Plus 97-98 NO)
 
       // 4-20mA Loop
-      // TB2-08/09 sit across the card's 250 Ω input. An mA meter there is in parallel: its near-0 Ω shunt
-      // carries the loop current around the card (and around a break on the card side), so the PLC sees 0 mA.
       const loopSupply = v.FU5_LOAD >= 18 || v.FU3_LOAD >= 18;
       const loopShunted = state.dmmMode === 'MA' && !state.mAFuseBlown &&
         [state.redProbe, state.blackProbe].sort().join('|') === 'TB2_08|TB2_09';
-      const loopOpen = f === 'spd_open_loop';
+      const loopOpen = hasFault('spd_open_loop');
       state.shuntMa = (loopSupply && loopShunted) ? state.speedPotMa : 0.0;
       state.plcAiMa = (loopSupply && !loopOpen && !loopShunted) ? state.speedPotMa : 0.0;
       v.TB2_09 = 0.0;
@@ -1107,34 +1323,44 @@
         state.plcOut.lightFault = !state.plcSystemReady;
       }
 
-      // Outputs, Relays, Contactor, PowerFlex 525 STO & Start
+      // Outputs, Relays, Contactor, PowerFlex 525 STO, P046 & Start
       v.TB1_20 = (state.plcOut.cmdRun && v.FU4_LOAD >= 18) ? v.FU4_LOAD : 0.0;
       v.TB1_21 = (state.plcOut.cmdDivert && v.FU4_LOAD >= 18) ? v.FU4_LOAD : 0.0;
 
-      if (f === 'cr1_loose_term' && v.TB1_20 > 1 && state.cr1Installed) {
+      if (hasFault('cr1_loose_term') && v.TB1_20 > 1 && state.cr1Installed) {
         v.CR1_A1 = +(v.TB1_20 * (280 / 630)).toFixed(2);
       } else {
         v.CR1_A1 = v.TB1_20;
       }
 
-      state.cr1Energized = state.cr1Installed && (v.CR1_A1 >= 18.0) && (f !== 'cr1_open_coil');
-      v.CR1_NO_OUT = state.cr1Energized ? v.DC24_SAFE : 0.0;
+      state.cr1Energized = state.cr1Installed && (v.CR1_A1 >= 18.0) && !hasFault('cr1_open_coil');
+      const cr1ContactClosed = state.cr1Energized || (state.cr1Installed && hasFault('cr1_welded'));
+      v.CR1_NO_OUT = cr1ContactClosed ? v.DC24_SAFE : 0.0;
       v.VFD1_STO   = v.DC24_SAFE; // Guardmaster SR1 13-14 hardwired directly to PowerFlex 525 STO S1/S2!
-      v.VFD1_DI2   = (f === 'vfd_open_di2') ? 0.0 : v.CR1_NO_OUT;
+      v.VFD1_DI2   = hasFault('vfd_open_di2') ? 0.0 : v.CR1_NO_OUT;
       // OL1 95-96 NC contact breaks M1 coil circuit directly on +24V_SAFE (separate from 97-98 NO PLC trip input!)
       v.M1_A1      = !state.ol1Tripped ? v.CR1_NO_OUT : 0.0;
       state.m1Energized = v.M1_A1 >= 18.0;
+      const m1SinglePhase = hasFault('m1_single_phase');
       v.M1_T1      = (state.m1Energized && cb1Live) ? 277.1 : 0.0;
-      v.M1_T2      = (state.m1Energized && cb1Live) ? 277.1 : 0.0;
+      v.M1_T2      = (state.m1Energized && cb1Live && !m1SinglePhase) ? 277.1 : 0.0;
+      v.M1_T3      = (state.m1Energized && cb1Live) ? 277.1 : 0.0;
       ac.M1_T1     = (state.m1Energized && cb1Live) ? PH_L1 : PH_ZERO;
-      ac.M1_T2     = (state.m1Energized && cb1Live) ? PH_L2 : PH_ZERO;
+      ac.M1_T2     = (state.m1Energized && cb1Live && !m1SinglePhase) ? PH_L2 : PH_ZERO;
+      ac.M1_T3     = (state.m1Energized && cb1Live) ? PH_L3 : PH_ZERO;
+
+      if (!state.m1Energized || !cb1Live) state.m1Amps = 0.0;
+      else if (state.rollerJammed) state.m1Amps = 11.8;
+      else if (m1SinglePhase) state.m1Amps = 4.1;
+      else state.m1Amps = 2.4;
 
       state.cr2Energized = v.TB1_21 >= 18.0;
       v.CR2_NO_OUT = state.cr2Energized ? v.DC24_SAFE : 0.0;
 
-      // PowerFlex 525 State Machine (480V + STO S1/S2 + No Fault + Term 02 Start + Speed Ref)
+      // PowerFlex 525 State Machine (480V + STO S1/S2 + No Fault + P046=DigIn TrmBlk + Term 02 Start + Speed Ref)
       const targetHz = state.plcAiMa >= 4 ? Math.max(0, Math.min(60, ((state.plcAiMa - 4) / 16) * 60)) : 0;
       const stoOk = v.VFD1_STO >= 18.0;
+      const startSourceOk = state.vfdP046 === '2: DigIn TrmBlk' && !hasFault('vfd_param_p046');
       if (!vfdPowered) {
         state.vfdState = 'OFF';
         state.vfdHz = 0;
@@ -1147,7 +1373,7 @@
         state.vfdState = 'STO';
         state.vfdHz = 0;
         state.vfdAmps = 0;
-      } else if (v.VFD1_DI2 >= 18.0 && targetHz > 0.5) {
+      } else if (v.VFD1_DI2 >= 18.0 && targetHz > 0.5 && startSourceOk) {
         if (state.beltJammed) {
           state.vfdFault = 'F007';
           state.vfdState = 'FAULT';
@@ -1176,6 +1402,7 @@
         const px = (state.vfdHz / 60) * 95 * (dtMs / 1000);
         state.beltOffset = (state.beltOffset + px) % 28;
         const respawnBox = b => {
+          state.partsSorted += 1;
           const minX = state.boxes.reduce((m, o) => (!o.diverted && o !== b ? Math.min(m, o.x) : m), 999);
           b.x = Math.min(-24, minX - 205);
           b.y = 0;
@@ -1198,9 +1425,30 @@
           }
         });
       }
-      if (state.m1Energized && !state.rollerJammed) {
+      if (state.m1Energized && cb1Live && !state.rollerJammed && !m1SinglePhase) {
         state.rollerAngle = (state.rollerAngle + dtMs * 0.22) % 360;
       }
+
+      // PanelView HMI Alarm History Sync
+      const curAlarms = [];
+      if (!state.plcPowered) curAlarms.push(['NO_24V', 'Control Power Lost (24VDC / PLC Offline)', 'error']);
+      if (state.ps1Foldback) curAlarms.push(['PS1_OVLD', 'PS1 24VDC Overload Foldback Detected', 'error']);
+      if (state.plcPowered && !state.sr1Latched) curAlarms.push(['SR1_OPEN', 'Guardmaster SR1 Safety Circuit Open', 'error']);
+      if (state.vfdState === 'STO') curAlarms.push(['VFD_STO', 'PowerFlex 525 Safe Torque Off (Sto)', 'warn']);
+      if (state.vfdFault) curAlarms.push(['VFD_FLT', `PowerFlex 525 Fault ${state.vfdFault} (Motor Overload)`, 'error']);
+      if (state.ol1Tripped) curAlarms.push(['OL1_TRIP', 'E1 Plus Overload OL1 Tripped (MTR2)', 'error']);
+      if (state.jamLatched) curAlarms.push(['EOL_JAM', 'End-of-Line Photoeye Jam Fault (4.0s TON)', 'error']);
+      if (state.plcSpeedLost) curAlarms.push(['SPD_LOST', '4–20mA Speed Reference Signal Lost (<2.0 mA)', 'error']);
+      const nowKeys = new Set(curAlarms.map(a => a[0]));
+      const nowT = new Date();
+      const hmiTs = `${String(nowT.getHours()).padStart(2,'0')}:${String(nowT.getMinutes()).padStart(2,'0')}:${String(nowT.getSeconds()).padStart(2,'0')}`;
+      curAlarms.forEach(([key, text, sev]) => {
+        if (!state.hmiPrevAlarmKeys.has(key)) {
+          state.hmiAlarms.unshift({ ts: hmiTs, text, sev });
+          if (state.hmiAlarms.length > 25) state.hmiAlarms.pop();
+        }
+      });
+      state.hmiPrevAlarmKeys = nowKeys;
 
       state.voltages = v;
       state.acPhasors = ac;
@@ -1209,10 +1457,11 @@
 
       // Closeout Verification & Honest Scoring
       const sc = SCENARIOS[state.scenarioIdx];
-      if (sc.faultKey && state.faultRepaired && !state.ticketClosed) {
+      const hasTicket = Boolean(sc.faultKey || (state.customFaultList && state.customFaultList.length));
+      if (hasTicket && state.faultRepaired && !state.ticketClosed) {
         const allInstalled = state.fuses.fu2.installed && state.fuses.fu3.installed && state.fuses.fu4.installed && state.fuses.fu5.installed && state.cr1Installed && !state.pb3Removed;
         const healthyRun = allInstalled && state.disc1On && !state.lotoApplied && state.sr1Latched &&
-          state.plcSystemReady && state.vfdState === 'RUN' && state.vfdHz > 10 && state.m1Energized;
+          state.plcSystemReady && state.vfdState === 'RUN' && state.vfdHz > 10 && state.m1Energized && !hasFault('m1_single_phase');
         if (healthyRun) {
           state.verifiedHealthyTicks += 1;
           if (state.verifiedHealthyTicks >= 16) {
@@ -1224,13 +1473,16 @@
             const partsPen = state.partsCannonCount * 10;
             const score = Math.max(0, 100 - safetyPen - zeroEngPen - diagPen - partsPen);
             const soloEarned = !state.usedGuidedMode && state.diagnosedFault && state.partsCannonCount === 0;
-            saveTicketResult(sc.id, score, sec, state.safetyViolations === 0 && !state.zeroEnergyMissed, soloEarned);
+            if (!state.customFaults) {
+              saveTicketResult(sc.id, score, sec, state.safetyViolations === 0 && !state.zeroEnergyMissed, soloEarned);
+            }
             const notes = [];
             if (!state.diagnosedFault) notes.push('No diagnosis proof (−25)');
             if (state.zeroEnergyMissed) notes.push('Tried to repair before 0V verification (−10)');
             if (state.partsCannonCount > 0) notes.push(`${state.partsCannonCount} unnecessary swap${state.partsCannonCount > 1 ? 's' : ''} (−${partsPen})`);
             if (state.safetyViolations > 0) notes.push(`${state.safetyViolations} safety flag${state.safetyViolations > 1 ? 's' : ''} (−${safetyPen})`);
-            addLog(`WORK ORDER CLOSED (${sc.title})! ${formatTime(sec)} • Score: ${score}/100${soloEarned ? ' [SOLO ✓]' : ''}${notes.length ? ' • ' + notes.join(', ') : ''}`, score >= 85 ? 'success' : 'warn');
+            const closedName = state.customFaults ? `Instructor Custom (${state.customFaultList.join(' + ')})` : sc.title;
+            addLog(`WORK ORDER CLOSED (${closedName})! ${formatTime(sec)} • Score: ${score}/100${soloEarned ? ' [SOLO ✓]' : ''}${notes.length ? ' • ' + notes.join(', ') : ''}`, score >= 85 ? 'success' : 'warn');
             renderHeaderAndBanner();
             renderCoachTab();
           }
@@ -1244,29 +1496,29 @@
     // 5. MULTIMETER & REAL NODAL-CONDUCTANCE RESISTANCE SOLVER
     // =========================================================================
     function getBenchResistance() {
-      const f = activeFaultNow();
       const s = state.selectedSvc;
-      if (s === 'fu2') return f === 'fu2_blown' ? Infinity : 0.2;
-      if (s === 'fu5') return f === 'fu5_blown' ? Infinity : 0.2;
+      if (s === 'fu2') return hasFault('fu2_blown') ? Infinity : 0.2;
+      if (s === 'fu5') return hasFault('fu5_blown') ? Infinity : 0.2;
       if (s === 'fu3' || s === 'fu4') return 0.2;
-      if (s === 'cr1') return f === 'cr1_open_coil' ? Infinity : 280.0;
-      if (s === 'pb3') return (f === 'pb3_open_nc' || state.estopPressed) ? Infinity : 0.2;
+      if (s === 'cr1') return hasFault('cr1_open_coil') ? Infinity : 280.0;
+      if (s === 'pb3') return (hasFault('pb3_open_nc') || state.estopPressed) ? Infinity : 0.2;
       return Infinity;
     }
 
     function buildCircuitResistors() {
-      const f = activeFaultNow();
       const edges = [];
       const add = (u, v, r) => { if (Number.isFinite(r) && r > 0) edges.push([u, v, r]); };
 
-      // 480VAC Power Domain (Phase L1 & Phase L2)
+      // 480VAC Power Domain (Phase L1, L2 & L3)
       if (state.disc1On) {
         add('DISC1_LINE_L1', 'DISC1_LOAD_L1', 0.1);
         add('DISC1_LINE_L2', 'DISC1_LOAD_L2', 0.1);
+        add('DISC1_LINE_L3', 'DISC1_LOAD_L3', 0.1);
       }
       if (state.cb1On) {
         add('DISC1_LOAD_L1', 'CB1_LOAD_L1', 0.1);
         add('DISC1_LOAD_L2', 'CB1_LOAD_L2', 0.1);
+        add('DISC1_LOAD_L3', 'CB1_LOAD_L3', 0.1);
       }
       if (state.cb2On) {
         add('DISC1_LOAD_L1', 'CB2_LOAD_L1', 0.1);
@@ -1274,55 +1526,59 @@
       }
       add('CB2_LOAD_L1', 'CB2_LOAD_L2', 28.0);     // CPT1 480V primary winding
       add('CB1_LOAD_L1', 'CB1_LOAD_L2', 4800.0);   // VFD1 input bridge/bleeder impedance
+      add('CB1_LOAD_L2', 'CB1_LOAD_L3', 4800.0);
       if (state.m1Energized) {
         add('CB1_LOAD_L1', 'M1_T1', 0.1);
-        add('CB1_LOAD_L2', 'M1_T2', 0.1);
+        if (!hasFault('m1_single_phase')) add('CB1_LOAD_L2', 'M1_T2', 0.1);
+        add('CB1_LOAD_L3', 'M1_T3', 0.1);
       }
-      add('M1_T1', 'M1_T2', 4.2);                  // MTR2 3-phase motor winding (L1-L2)
+      add('M1_T1', 'M1_T2', 4.2);                  // MTR2 3-phase motor windings
+      add('M1_T2', 'M1_T3', 4.2);
+      add('M1_T1', 'M1_T3', 4.2);
 
       // 120VAC Control Domain (galvanically isolated from 480V via CPT1)
-      add('CPT1_X1', 'CPT1_X2', 1.8);              // CPT1 500VA secondary winding
-      if (state.fuses.fu2.installed && f !== 'fu2_blown') add('CPT1_X1', 'FU2_LOAD', 0.2);
-      add('FU2_LOAD', 'CPT1_X2', 420.0);           // PS1 120VAC input stage
+      add('CPT1_X1', 'CPT1_X2', 1.8);
+      if (state.fuses.fu2.installed && !hasFault('fu2_blown')) add('CPT1_X1', 'FU2_LOAD', 0.2);
+      add('FU2_LOAD', 'CPT1_X2', 420.0);
 
       // 24VDC Control & Field Domain (galvanically isolated from 120V via PS1)
-      add('PS1_POS', 'DC0_COM', 4700.0);           // PS1 output bleeder
+      add('PS1_POS', 'DC0_COM', 4700.0);
       if (state.fuses.fu3.installed) add('PS1_POS', 'FU3_LOAD', 0.2);
       if (state.fuses.fu4.installed) add('PS1_POS', 'FU4_LOAD', 0.2);
-      if (state.fuses.fu5.installed && f !== 'fu5_blown') add('PS1_POS', 'FU5_LOAD', 0.2);
+      if (state.fuses.fu5.installed && !hasFault('fu5_blown')) add('PS1_POS', 'FU5_LOAD', 0.2);
 
       // FU3: PLC Rack & Digital Inputs
       add('FU3_LOAD', 'DC0_COM', 820.0);
       if (state.sr1Latched) add('FU3_LOAD', 'TB1_10', 0.2);
       if (!state.pbStopHeld) add('FU3_LOAD', 'TB1_11', 0.2);
       if (state.pbStartHeld) add('FU3_LOAD', 'TB1_12', 0.2);
-      if (state.ol1Tripped) add('FU3_LOAD', 'TB1_16', 0.2); // E1 Plus 97-98 NO closes on trip
+      if (state.ol1Tripped) add('FU3_LOAD', 'TB1_16', 0.2);
       ['TB1_10', 'TB1_11', 'TB1_12', 'TB1_15', 'TB1_16', 'TB2_01', 'TB2_02'].forEach(n => add(n, 'DC0_COM', 3300.0));
 
       // FU4: Safety Chain (SR1), Relays, VFD STO & Start, M1 Contactor
       add('FU4_LOAD', 'DC0_COM', 1600.0);
-      if (!state.estopPressed && !state.pb3Removed && f !== 'pb3_open_nc') add('FU4_LOAD', 'ESTOP_OUT', 0.2);
-      if (state.guardClosed && f !== 'gs1_misaligned') add('FU4_LOAD', 'GUARD_OUT', 0.2);
-      if (state.pbResetHeld && f !== 'sr1_open_reset') add('FU4_LOAD', 'SR1_S34', 0.2);
-      if (state.sr1Latched && f !== 'sr1_bad_out') add('FU4_LOAD', 'DC24_SAFE', 0.2);
+      if (!state.estopPressed && !state.pb3Removed && !hasFault('pb3_open_nc')) add('FU4_LOAD', 'ESTOP_OUT', 0.2);
+      if (state.guardClosed && !hasFault('gs1_misaligned')) add('FU4_LOAD', 'GUARD_OUT', 0.2);
+      if (state.pbResetHeld && !hasFault('sr1_open_reset')) add('FU4_LOAD', 'SR1_S34', 0.2);
+      if (state.sr1Latched && !hasFault('sr1_bad_out')) add('FU4_LOAD', 'DC24_SAFE', 0.2);
       add('ESTOP_OUT', 'DC0_COM', 4700.0);
       add('GUARD_OUT', 'DC0_COM', 4700.0);
       add('SR1_S34', 'DC0_COM', 4700.0);
 
-      add('DC24_SAFE', 'VFD1_STO', 0.2);           // SR1 14 → PowerFlex STO S1/S2
+      add('DC24_SAFE', 'VFD1_STO', 0.2);
       add('VFD1_STO', 'DC0_COM', 2400.0);
-      if (state.cr1Energized) add('DC24_SAFE', 'CR1_NO_OUT', 0.2);
+      if (state.cr1Energized || (state.cr1Installed && hasFault('cr1_welded'))) add('DC24_SAFE', 'CR1_NO_OUT', 0.2);
       if (state.cr2Energized) add('DC24_SAFE', 'CR2_NO_OUT', 0.2);
 
       // CR1 Coil & Loose Terminal A1
-      add('TB1_20', 'CR1_A1', f === 'cr1_loose_term' ? 350.0 : 0.2);
-      if (state.cr1Installed && f !== 'cr1_open_coil') add('CR1_A1', 'DC0_COM', 280.0);
+      add('TB1_20', 'CR1_A1', hasFault('cr1_loose_term') ? 350.0 : 0.2);
+      if (state.cr1Installed && !hasFault('cr1_open_coil')) add('CR1_A1', 'DC0_COM', 280.0);
 
       // CR1 Pin 14 → VFD1 Term 02 & M1 Coil (through E1 Plus 95-96 NC!)
-      if (f !== 'vfd_open_di2') add('CR1_NO_OUT', 'VFD1_DI2', 0.2);
+      if (!hasFault('vfd_open_di2')) add('CR1_NO_OUT', 'VFD1_DI2', 0.2);
       add('VFD1_DI2', 'DC0_COM', 2700.0);
-      if (!state.ol1Tripped) add('CR1_NO_OUT', 'M1_A1', 0.2); // E1 Plus 95-96 NC
-      add('M1_A1', 'DC0_COM', 240.0);                         // M1 Contactor Coil
+      if (!state.ol1Tripped) add('CR1_NO_OUT', 'M1_A1', 0.2);
+      add('M1_A1', 'DC0_COM', 240.0);
 
       // CR2 & SOL1 Diverter
       add('TB1_21', 'DC0_COM', 280.0);
@@ -1333,13 +1589,13 @@
       add('TB2_03', 'PX1_BRN', 0.2);
       add('TB2_03', 'PE1_BRN', 0.2);
       add('PX1_BLU', 'DC0_COM', 0.2);
-      if (f !== 'pe1_open_0v') add('PE1_BLU', 'DC0_COM', 0.2);
+      if (!hasFault('pe1_open_0v')) add('PE1_BLU', 'DC0_COM', 0.2);
       add('PX1_BRN', 'PX1_BLU', 2400.0);
       add('PE1_BRN', 'PE1_BLU', 2400.0);
-      if (f === 'field_24v_short') add('TB2_03', 'DC0_COM', 0.4); // Dead short on field cable!
+      if (hasFault('field_24v_short')) add('TB2_03', 'DC0_COM', 0.4);
 
       // 4-20mA Analog Loop (1769-IF4 250Ω precision load)
-      if (f !== 'spd_open_loop') add('TB2_08', 'TB2_09', 250.0);
+      if (!hasFault('spd_open_loop')) add('TB2_08', 'TB2_09', 250.0);
 
       // Isolated Bench Tester
       add('BENCH_A', 'BENCH_B', getBenchResistance());
@@ -1417,7 +1673,7 @@
 
     function isLoadSideDeadCheck(rKey, bKey) {
       if (rKey === bKey) return false; // Never count both leads on the same terminal!
-      const load480 = new Set(['DISC1_LOAD_L1', 'DISC1_LOAD_L2', 'CB1_LOAD_L1', 'CB1_LOAD_L2', 'CB2_LOAD_L1', 'CB2_LOAD_L2', 'M1_T1', 'M1_T2']);
+      const load480 = new Set(['DISC1_LOAD_L1', 'DISC1_LOAD_L2', 'DISC1_LOAD_L3', 'CB1_LOAD_L1', 'CB1_LOAD_L2', 'CB1_LOAD_L3', 'CB2_LOAD_L1', 'CB2_LOAD_L2', 'M1_T1', 'M1_T2', 'M1_T3']);
       const load120 = new Set(['CPT1_X1']);
       const refGnd  = new Set(['CPT1_X2', 'DC0_COM']);
       if (load480.has(rKey) && load480.has(bKey)) return true;
@@ -1443,8 +1699,31 @@
         return;
       }
 
+      if (m === 'AMP') {
+        // Non-contact inductive Clamp-On AC Ammeter on the Red probe's 480V motor/feeder conductor
+        let amps = 0.0;
+        let sub = 'CLAMP ON 480V LEAD';
+        const m1Single = hasFault('m1_single_phase');
+        if (rKey === 'M1_T1' || rKey === 'M1_T3') {
+          amps = state.m1Amps;
+          sub = state.rollerJammed ? 'MTR2 LOCKED ROTOR!' : (m1Single ? 'MTR2 SINGLE-PHASED' : `CLAMP • ${rNode.short}`);
+        } else if (rKey === 'M1_T2') {
+          amps = m1Single ? 0.0 : state.m1Amps;
+          sub = (state.m1Energized && m1Single) ? 'M1-T2 OPEN PHASE (0A)' : `CLAMP • ${rNode.short}`;
+        } else if (rKey.startsWith('CB1_LOAD_') || rKey.startsWith('DISC1_LOAD_') || rKey.startsWith('DISC1_LINE_')) {
+          const m1OnPhase = (rKey.endsWith('L2') && m1Single) ? 0 : state.m1Amps;
+          amps = +(state.vfdAmps + m1OnPhase).toFixed(1);
+          sub = `CLAMP • ${rNode.short}`;
+        } else if (rKey.startsWith('CB2_LOAD_')) {
+          amps = (state.voltages.CPT1_X1 ?? 0) > 100 ? 0.4 : 0.0;
+          sub = `CLAMP • ${rNode.short}`;
+        }
+        state.dmmDisplay = { value: amps.toFixed(1), unit: 'A~', sub, beep: false, liveErr: false, barPct: Math.min(100, (amps / 15) * 100) };
+        return;
+      }
+
       const isBench = rNode.domain === 'BENCH' && bNode.domain === 'BENCH';
-      const isLine480 = (k) => k === 'DISC1_LINE_L1' || k === 'DISC1_LINE_L2';
+      const isLine480 = (k) => k === 'DISC1_LINE_L1' || k === 'DISC1_LINE_L2' || k === 'DISC1_LINE_L3';
       const isEnergized = !isBench && (
         Math.abs(rv) > 1.0 || Math.abs(bv) > 1.0 ||
         acDiff > 1.0 || Math.hypot(rp[0], rp[1]) > 1.0 || Math.hypot(bp[0], bp[1]) > 1.0 ||
@@ -1625,7 +1904,6 @@
 
     function handleServiceAction(act) {
       const s = state.selectedSvc;
-      const f = activeFaultNow();
       state.svcNotice = null;
 
       // FUSE PULL / REPLACE / REINSTALL
@@ -1647,9 +1925,13 @@
           if (!requireLotoForService('fuses')) return;
           fu.installed = true;
           fu.replaced = true;
-          if ((s === 'fu2' && f === 'fu2_blown') || (s === 'fu5' && f === 'fu5_blown')) {
-            state.faultRepaired = true;
-            addLog(`Installed fresh ${fu.rating} fuse in ${s.toUpperCase()}! Root cause repaired — remove LOTO, turn DISC1 ON & start conveyor to verify.`, 'success');
+          if (s === 'fu2' && hasFault('fu2_blown')) {
+            markFaultFixed('fu2_blown');
+            addLog(`Installed fresh ${fu.rating} fuse in FU2! Root cause repaired — remove LOTO, turn DISC1 ON & start conveyor to verify.`, 'success');
+            setSvcNotice(`Fresh ${fu.rating} fuse installed! Now remove LOTO, turn DISC1 ON, press SAFE RST and START to verify.`, 'success');
+          } else if (s === 'fu5' && hasFault('fu5_blown')) {
+            markFaultFixed('fu5_blown');
+            addLog(`Installed fresh ${fu.rating} fuse in FU5! Root cause repaired — remove LOTO, turn DISC1 ON & start conveyor to verify.`, 'success');
             setSvcNotice(`Fresh ${fu.rating} fuse installed! Now remove LOTO, turn DISC1 ON, press SAFE RST and START to verify.`, 'success');
           } else {
             recordPartsCannon(`Replaced healthy fuse ${s.toUpperCase()}`);
@@ -1658,7 +1940,7 @@
         }
       }
 
-      // CR1 RELAY (PULL, BENCH TEST, REPLACE, OR TORQUE TERMINAL A1)
+      // CR1 RELAY (PULL, BENCH TEST, REPLACE OPEN COIL OR WELDED CONTACT, OR TORQUE TERMINAL A1)
       else if (s === 'cr1') {
         if (act === 'pull_cr1') {
           state.cr1Installed = false;
@@ -1671,18 +1953,22 @@
         } else if (act === 'replace_cr1') {
           if (!requireLotoForService('control relay CR1')) return;
           state.cr1Installed = true;
-          if (f === 'cr1_open_coil') {
-            state.faultRepaired = true;
+          if (hasFault('cr1_open_coil')) {
+            markFaultFixed('cr1_open_coil');
             addLog('Installed new 24VDC CR1 relay! Remove LOTO, turn DISC1 ON, press SAFE RST & START to verify.', 'success');
             setSvcNotice('New 24VDC CR1 relay installed! Remove LOTO, turn DISC1 ON, press SAFE RST and START.', 'success');
+          } else if (hasFault('cr1_welded')) {
+            markFaultFixed('cr1_welded');
+            addLog('Replaced welded CR1 relay! Contacts 13–14 now open cleanly when STOP is pressed. Remove LOTO, turn DISC1 ON, SAFE RST & START.', 'success');
+            setSvcNotice('Welded CR1 replaced! Remove LOTO, turn DISC1 ON, press SAFE RST and START to verify.', 'success');
           } else {
             recordPartsCannon('Swapped healthy CR1 relay');
-            setSvcNotice('Original CR1 coil was NOT open—check terminal voltage drop or upstream/downstream circuits.', 'warn');
+            setSvcNotice('Original CR1 relay was NOT faulty—check terminal voltage drop or upstream/downstream circuits.', 'warn');
           }
         } else if (act === 'torque_cr1_a1') {
           if (!requireLotoForService('CR1 terminal screws')) return;
-          if (f === 'cr1_loose_term') {
-            state.faultRepaired = true;
+          if (hasFault('cr1_loose_term')) {
+            markFaultFixed('cr1_loose_term');
             addLog('Cleaned oxidation & torqued CR1-A1 terminal screw tight! Voltage drop eliminated.', 'success');
             setSvcNotice('CR1-A1 terminal cleaned & torqued tight! Remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
           } else {
@@ -1704,8 +1990,8 @@
         } else if (act === 'replace_pb3') {
           if (!requireLotoForService('E-Stop contact block PB3')) return;
           state.pb3Removed = false;
-          if (f === 'pb3_open_nc') {
-            state.faultRepaired = true;
+          if (hasFault('pb3_open_nc')) {
+            markFaultFixed('pb3_open_nc');
             addLog('Replaced faulty PB3 NC contact block! Remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
             setSvcNotice('New NC contact block installed! Remove LOTO, turn DISC1 ON, press SAFE RST and START.', 'success');
           } else {
@@ -1719,8 +2005,8 @@
       else if (s === 'tb2_field') {
         if (act === 'repair_short') {
           if (!requireLotoForService('TB2 field power cabling')) return;
-          if (f === 'field_24v_short') {
-            state.faultRepaired = true;
+          if (hasFault('field_24v_short')) {
+            markFaultFixed('field_24v_short');
             addLog('Repaired pinched/shorted 24V field cable insulation! Reinstall FU5 (if pulled), remove LOTO, turn DISC1 ON & start.', 'success');
             setSvcNotice('Shorted field cable repaired! Make sure FU5 is reinstalled, remove LOTO, turn DISC1 ON, SAFE RST & START.', 'success');
           } else {
@@ -1734,8 +2020,8 @@
       else if (s === 'tb2_analog') {
         if (act === 'repair_analog') {
           if (!requireLotoForService('TB2 analog loop wiring')) return;
-          if (f === 'spd_open_loop') {
-            state.faultRepaired = true;
+          if (hasFault('spd_open_loop')) {
+            markFaultFixed('spd_open_loop');
             addLog('Stripped & re-terminated broken 4–20mA speed reference wire at TB2-08!', 'success');
             setSvcNotice('4–20mA loop wire re-terminated! Remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
           } else {
@@ -1745,19 +2031,33 @@
         }
       }
 
-      // VFD1 POWERFLEX 525 (TERM 02 WIRE OR CLEAR FAULT — ENFORCES DC BUS DISCHARGE!)
+      // VFD1 POWERFLEX 525 (TERM 02 WIRE, HIM P046 START SOURCE, OR CLEAR FAULT)
       else if (s === 'vfd1') {
         if (act === 'clear_vfd_flt') {
           if (state.vfdFault) {
             state.vfdFault = null;
-            if (f === 'vfd_f007_jam' && !state.beltJammed) {
-              state.faultRepaired = true;
+            if (hasFault('vfd_f007_jam') && !state.beltJammed) {
+              markFaultFixed('vfd_f007_jam');
               addLog('PowerFlex F007 cleared after locked-out belt jam removal! Press SAFE RST & START to verify.', 'success');
               setSvcNotice('PowerFlex F007 cleared! Press SAFE RST (if needed) and START (PB1) to verify healthy operation.', 'success');
             } else {
               addLog(state.beltJammed ? 'Cleared F007 — warning: belt is still jammed and will re-trip!' : 'PowerFlex fault cleared.', state.beltJammed ? 'warn' : 'info');
               setSvcNotice(state.beltJammed ? 'F007 cleared, but the main conveyor belt is STILL jammed! Lock out DISC1 and clear the jam first.' : 'PowerFlex ready.', state.beltJammed ? 'warn' : 'info');
             }
+          }
+        } else if (act === 'set_vfd_p046') {
+          if (!state.disc1On || !state.cb1On) {
+            setSvcNotice('PowerFlex HIM keypad requires 480VAC power ON to edit parameter P046.', 'warn');
+            return;
+          }
+          state.vfdP046 = '2: DigIn TrmBlk';
+          if (hasFault('vfd_param_p046')) {
+            markFaultFixed('vfd_param_p046');
+            addLog('Changed PowerFlex 525 P046 [Start Source] back to 2 (DigIn TrmBlk)! Drive now obeys Term 02 Start.', 'success');
+            setSvcNotice('P046 set to 2 (DigIn TrmBlk)! Press START (if not already running) to verify the belt runs cleanly.', 'success');
+          } else {
+            addLog('Verified PowerFlex 525 P046 [Start Source] is already set to 2 (DigIn TrmBlk).', 'info');
+            setSvcNotice('P046 was already set to 2 (DigIn TrmBlk).', 'info');
           }
         } else if (act === 'repair_vfd_di2') {
           if (!requireLotoForService('PowerFlex 525 control terminals')) return;
@@ -1768,8 +2068,8 @@
             setSvcNotice(`SAFETY STOP: VFD DC bus still at ${bv} VDC! Wait a few seconds for capacitors to bleed below 50 VDC before servicing VFD terminals.`, 'error');
             return;
           }
-          if (f === 'vfd_open_di2') {
-            state.faultRepaired = true;
+          if (hasFault('vfd_open_di2')) {
+            markFaultFixed('vfd_open_di2');
             addLog('Re-terminated broken Start wire into PowerFlex Term 02 after DC bus discharged!', 'success');
             setSvcNotice('Start wire re-terminated at VFD1 Term 02! Remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
           } else {
@@ -1779,13 +2079,28 @@
         }
       }
 
+      // M1 3-PHASE CONTACTOR (BULLETIN 100-C — SINGLE-PHASED BURNT L2 POLE)
+      else if (s === 'm1') {
+        if (act === 'replace_m1') {
+          if (!requireLotoForService('480V motor contactor M1')) return;
+          if (hasFault('m1_single_phase')) {
+            markFaultFixed('m1_single_phase');
+            addLog('Replaced 3-pole Bulletin 100-C contactor M1 (burnt L2 power contact repaired)! Remove LOTO, turn DISC1 ON, SAFE RST & START.', 'success');
+            setSvcNotice('New M1 contactor installed! All 3 phases (T1/T2/T3) will now close cleanly. Remove LOTO, turn DISC1 ON, SAFE RST & START.', 'success');
+          } else {
+            recordPartsCannon('Replaced healthy 3-pole contactor M1');
+            setSvcNotice('Original M1 power poles were healthy — check T1–T2, T2–T3, T1–T3 with V~ or A~ first!', 'warn');
+          }
+        }
+      }
+
       // OL1 THERMAL OVERLOAD
       else if (s === 'ol1') {
         if (act === 'reset_ol1') {
           if (state.ol1Tripped) {
             state.ol1Tripped = false;
-            if (f === 'ol1_tripped' && !state.rollerJammed) {
-              state.faultRepaired = true;
+            if (hasFault('ol1_tripped') && !state.rollerJammed) {
+              markFaultFixed('ol1_tripped');
               addLog('E1 Plus OL1 reset after locked-out roller jam removal! Restore power, press SAFE RST & START to verify.', 'success');
               setSvcNotice('OL1 reset and roller is clear! Remove LOTO, turn DISC1 ON, press SAFE RST and START to verify.', 'success');
             } else {
@@ -1801,7 +2116,7 @@
         if (act === 'clear_belt_jam') {
           if (!requireLotoForService('a jammed conveyor belt (mechanical hazard!)')) return;
           state.beltJammed = false;
-          if (f === 'vfd_f007_jam' && !state.vfdFault) state.faultRepaired = true;
+          if (hasFault('vfd_f007_jam') && !state.vfdFault) markFaultFixed('vfd_f007_jam');
           addLog('Safely cleared wedged crate from locked-out main belt! Remove LOTO, turn DISC1 ON, clear PowerFlex F007, press SAFE RST & START.', 'success');
           setSvcNotice('Belt jam safely cleared under LOTO! Remove LOTO, turn DISC1 ON, clear PowerFlex F007, press SAFE RST & START.', 'success');
         }
@@ -1809,7 +2124,7 @@
         if (act === 'clear_roller_jam') {
           if (!requireLotoForService('a jammed discharge roller (mechanical hazard!)')) return;
           state.rollerJammed = false;
-          if (f === 'ol1_tripped' && !state.ol1Tripped) state.faultRepaired = true;
+          if (hasFault('ol1_tripped') && !state.ol1Tripped) markFaultFixed('ol1_tripped');
           addLog('Safely cleared jammed tote from locked-out MTR2 roller! Reset OL1, remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
           setSvcNotice('Discharge roller safely cleared under LOTO! Reset OL1, remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
         }
@@ -1819,8 +2134,8 @@
       else if (s === 'px1') {
         if (act === 'replace_px1') {
           if (!requireLotoForService('field sensor PX1')) return;
-          if (f === 'px1_dead') {
-            state.faultRepaired = true;
+          if (hasFault('px1_dead')) {
+            markFaultFixed('px1_dead');
             addLog('Replaced failed PX1 3-wire PNP inductive prox sensor!', 'success');
             setSvcNotice('New PX1 sensor installed! Remove LOTO, turn DISC1 ON, press SAFE RST & START.', 'success');
           } else {
@@ -1831,8 +2146,8 @@
       } else if (s === 'pe1') {
         if (act === 'repair_pe1_0v') {
           if (!requireLotoForService('PE1 photoeye cordset')) return;
-          if (f === 'pe1_open_0v') {
-            state.faultRepaired = true;
+          if (hasFault('pe1_open_0v')) {
+            markFaultFixed('pe1_open_0v');
             state.jamLatched = false;
             state.jamTimerMs = 0;
             addLog('Re-terminated broken Blue 0V return wire on PE1 photoeye!', 'success');
@@ -1847,8 +2162,8 @@
       else if (s === 'sr1') {
         if (act === 'repair_sr1_reset') {
           if (!requireLotoForService('Guardmaster SR1 terminals')) return;
-          if (f === 'sr1_open_reset') {
-            state.faultRepaired = true;
+          if (hasFault('sr1_open_reset')) {
+            markFaultFixed('sr1_open_reset');
             addLog('Re-terminated broken PB4 Reset wire into SR1 terminal S34!', 'success');
             setSvcNotice('Reset wire re-terminated at SR1 S34! Remove LOTO, turn DISC1 ON, press & release SAFE RST (PB4), then START.', 'success');
           } else {
@@ -1857,8 +2172,8 @@
           }
         } else if (act === 'replace_sr1') {
           if (!requireLotoForService('Guardmaster SR1 module')) return;
-          if (f === 'sr1_bad_out') {
-            state.faultRepaired = true;
+          if (hasFault('sr1_bad_out')) {
+            markFaultFixed('sr1_bad_out');
             addLog('Replaced Guardmaster SR1 module (internal 13–14 safe output contact repaired)!', 'success');
             setSvcNotice('New Guardmaster SR1 installed! Remove LOTO, turn DISC1 ON, press SAFE RST (PB4) & START to verify.', 'success');
           } else {
@@ -1871,8 +2186,8 @@
       else if (s === 'gs1') {
         if (act === 'realign_gs1') {
           if (!requireLotoForService('safety guard interlock GS1')) return;
-          if (f === 'gs1_misaligned') {
-            state.faultRepaired = true;
+          if (hasFault('gs1_misaligned')) {
+            markFaultFixed('gs1_misaligned');
             state.guardClosed = true;
             addLog('Realigned GS1 guard door actuator key under LOTO — Guardmaster SR1 CH2 will now close!', 'success');
             setSvcNotice('GS1 actuator aligned! Remove LOTO, turn DISC1 ON, verify SR1 CH2 green, then press SAFE RST (PB4) and START (PB1).', 'success');
@@ -2289,30 +2604,51 @@
           <text x="180" y="136" text-anchor="middle" fill="#cbd5e1" font-size="12">Measure V⎓ across TB2-08/09 or Ω (off-line)</text>
         `;
       }
-      // VFD1 POWERFLEX 525 (Shows real front-panel state + DC Bus Capacitor Voltage!)
+      // VFD1 POWERFLEX 525 (Shows real front-panel state, P046 Start Source, & DC Bus Capacitor Voltage!)
       else if (s === 'vfd1') {
         const busV = Math.round(state.vfdBusVolts);
         const busHot = busV >= 50;
+        const p046Wrong = state.vfdP046 !== '2: DigIn TrmBlk';
         title = 'VFD1 — Allen-Bradley PowerFlex 525';
-        badge = state.vfdFault ? `FAULTED: ${state.vfdFault}` : `DISPLAY: ${state.vfdState === 'STO' ? 'Sto (SAFETY OPEN)' : state.vfdState}`;
-        badgeCls = (state.vfdFault || state.vfdState === 'STO') ? 'bg-red-500/15 text-red-500 border border-red-500/35' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/35';
+        badge = state.vfdFault ? `FAULTED: ${state.vfdFault}` : `DISPLAY: ${state.vfdState === 'STO' ? 'Sto (SAFETY OPEN)' : state.vfdState} • P046=${p046Wrong ? '1 (Keypad)' : '2 (DigIn)'}`;
+        badgeCls = (state.vfdFault || state.vfdState === 'STO') ? 'bg-red-500/15 text-red-500 border border-red-500/35' : (p046Wrong ? 'bg-amber-500/15 text-amber-500 border border-amber-500/35' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/35');
         desc = state.vfdFault
           ? 'PowerFlex 525 tripped F007 (Motor Overload). Lock out DISC1 and clear any mechanical jam on Conveyor Cell first, then restore power and press CLR FLT.'
-          : 'Control terminal strip sits behind the front cover. Probe STO (S1/S2) and Term 02 with DMM first. After LOTO, ALWAYS wait for the DC bus capacitors to bleed below 50 VDC (5 min on real drives) before servicing terminals!';
+          : 'Front HIM keypad shows live state and Parameter P046 [Start Source] (must be 2: DigIn TrmBlk to obey Term 02). For wiring behind the front cover, ALWAYS LOTO and wait for the DC bus to bleed below 50 VDC!';
         actions = [
           { id: 'clear_vfd_flt', label: 'Press Keypad CLR FLT', cls: 'bg-amber-600 hover:bg-amber-500 text-white' },
+          { id: 'set_vfd_p046', label: 'Set P046 = 2 (DigIn TrmBlk)', cls: 'bg-sky-600 hover:bg-sky-500 text-white' },
           { id: 'repair_vfd_di2', label: 'Re-terminate Wire to Term 02', cls: 'bg-emerald-600 hover:bg-emerald-500 text-white' }
         ];
         const busPct = Math.min(100, Math.round((state.vfdBusVolts / 650) * 100));
         benchHtml = `
           <rect x="0" y="0" width="360" height="156" fill="#0f172a"/>
-          <text x="180" y="22" text-anchor="middle" fill="#f87171" font-size="12" font-weight="bold">POWERFLEX 525 • DC BUS MONITOR</text>
-          <rect x="64" y="34" width="232" height="58" rx="6" fill="#181b20" stroke="#64748b" stroke-width="1.5"/>
-          <text x="180" y="56" text-anchor="middle" fill="#e2e8f0" font-size="12">STO (S1/S2) | Term 02 (Start)</text>
-          <text x="180" y="78" text-anchor="middle" fill="#fb923c" font-size="13" font-weight="bold" font-family="monospace">HIM: ${state.vfdFault || (state.vfdState === 'STO' ? 'Sto' : state.vfdState)} • ${state.vfdHz.toFixed(1)} Hz</text>
-          <rect x="64" y="102" width="232" height="14" rx="4" fill="#1e293b" stroke="#475569"/>
-          <rect x="64" y="102" width="${Math.round(2.32 * busPct)}" height="14" rx="4" fill="${busHot ? '#ef4444' : '#22c55e'}"/>
+          <text x="180" y="20" text-anchor="middle" fill="#f87171" font-size="12" font-weight="bold">POWERFLEX 525 • HIM &amp; DC BUS</text>
+          <rect x="52" y="30" width="256" height="64" rx="6" fill="#181b20" stroke="#64748b" stroke-width="1.5"/>
+          <text x="180" y="49" text-anchor="middle" fill="#fb923c" font-size="13" font-weight="bold" font-family="monospace">HIM: ${state.vfdFault || (state.vfdState === 'STO' ? 'Sto' : state.vfdState)} • ${state.vfdHz.toFixed(1)} Hz</text>
+          <text x="180" y="69" text-anchor="middle" fill="${p046Wrong ? '#fbbf24' : '#86efac'}" font-size="11.5" font-weight="bold" font-family="monospace">P046 [StartSrc]: ${state.vfdP046}</text>
+          <text x="180" y="86" text-anchor="middle" fill="#94a3b8" font-size="10.5">STO (S1/S2) | Term 02 (Start)</text>
+          <rect x="52" y="104" width="256" height="14" rx="4" fill="#1e293b" stroke="#475569"/>
+          <rect x="52" y="104" width="${Math.round(2.56 * busPct)}" height="14" rx="4" fill="${busHot ? '#ef4444' : '#22c55e'}"/>
           <text x="180" y="138" text-anchor="middle" fill="${busHot ? '#fca5a5' : '#86efac'}" font-size="12" font-weight="bold">DC BUS: ${busV} VDC ${busHot ? '— WAIT <50V AFTER LOTO!' : '(SAFE TO SERVICE ✓)'}</text>
+        `;
+      }
+      // M1 3-POLE MOTOR CONTACTOR (BULLETIN 100-C)
+      else if (s === 'm1') {
+        title = 'M1 — Allen-Bradley Bulletin 100-C 3-Pole Contactor (480VAC)';
+        badge = state.m1Energized ? 'COIL ENERGIZED (PULLED IN)' : 'COIL DROPPED OUT';
+        badgeCls = state.m1Energized ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/35' : 'bg-slate-500/15 text-[var(--muted-foreground)] border border-[var(--border)]';
+        desc = 'Switches 480VAC 3-phase power (L1→T1, L2→T2, L3→T3) to discharge roller motor MTR2. Always check ALL THREE phase pairs (T1–T2, T2–T3, T1–T3) in V~ or clamp A~ on T1, T2, and T3 before replacing.';
+        actions = [{ id: 'replace_m1', label: 'Replace 3-Pole Contactor M1', cls: 'bg-emerald-600 hover:bg-emerald-500 text-white' }];
+        benchHtml = `
+          <rect x="0" y="0" width="360" height="156" fill="#0f172a"/>
+          <text x="180" y="22" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="bold">BULLETIN 100-C • 3-PHASE POWER POLES</text>
+          <rect x="74" y="38" width="212" height="76" rx="7" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+          <text x="118" y="62" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="bold">L1→T1</text>
+          <text x="180" y="62" text-anchor="middle" fill="#f97316" font-size="12" font-weight="bold">L2→T2</text>
+          <text x="242" y="62" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">L3→T3</text>
+          <text x="180" y="94" text-anchor="middle" fill="#cbd5e1" font-size="11.5">${state.m1Energized ? 'Armature PULLED IN (24VDC on A1)' : 'Armature DROPPED (0VDC on A1)'}</text>
+          <text x="180" y="138" text-anchor="middle" fill="#cbd5e1" font-size="11.5">Verify T1–T2, T2–T3, T1–T3 (480V) or Clamp A~</text>
         `;
       }
       // OL1 THERMAL OVERLOAD (Front-panel trip flag is a real observable indicator)
@@ -3192,6 +3528,124 @@
           check: s => s.disc1On && !s.lotoApplied && !s.vfdFault
         },
         runStep('Does it run without tripping again?', 'Press SAFE RST, then START, and let it run for a couple of seconds.')
+      ],
+
+      m5_single_phase: [
+        {
+          kind: 'read', title: 'Check All 3 Phases at M1',
+          ask: 'The operator checked T1–T3 and saw 480 V, yet MTR2 just hums. Check T1–T2 with M1 pulled in.',
+          nudge: 'On a 3-phase motor, one good pair (T1–T3) does not prove all three phases are closing.',
+          how: 'Dial on V~, put Red on M1-T1 and Black on M1-T2 while M1 is pulled in.',
+          targetNode: 'M1_T2',
+          means: '277 V instead of 480 V proves M1-T2 is missing its phase! T1 is live (277 V to ground) while T2 is dead (0 V) because the L2 power contact inside M1 is burnt open.',
+          check: () => reads('VAC', 'M1_T1', 'M1_T2', 200, 340, 'CB1_LOAD_L1') || reads('VAC', 'M1_T2', 'M1_T3', 200, 340, 'CB1_LOAD_L3')
+        },
+        {
+          kind: 'read', title: 'Confirm With Clamp Ammeter (A~)',
+          ask: 'Switch to the Clamp Ammeter (A~) and check current on M1-T2.',
+          nudge: 'An open phase carries 0.0 A while the other two phases pull high stall current.',
+          how: 'Dial on A~ and tap M1-T2 with Red (clamp jaw).',
+          targetNode: 'M1_T2',
+          means: '0.0 A on T2 (while T1 and T3 draw 4.1 A) confirms MTR2 is single-phasing through a burnt M1 L2 contact.',
+          check: s => s.dmmMode === 'AMP' && s.redProbe === 'M1_T2' && s.m1Energized
+        },
+        {
+          kind: 'call', ask: 'What needs to be replaced?',
+          opts: [
+            { t: 'Breaker CB1', fb: 'CB1 feeds T1 and T3 cleanly, and CB1-L2 is still 480 V to L1.' },
+            { t: '3-Pole Contactor M1 (burnt L2 pole)', ok: true, fb: 'Its coil pulls in, but the L2 power contact is burnt open.' },
+            { t: 'Overload OL1', fb: 'OL1 has not tripped.' }
+          ]
+        },
+        lotoStep(),
+        {
+          kind: 'fix', title: 'Replace Contactor M1',
+          ask: 'Swap out the damaged 3-pole contactor.',
+          nudge: 'Tap the upper M1 Bulletin 100-C body on the panel.',
+          how: 'Tap M1 Bulletin 100-C → "Replace 3-Pole Contactor M1".',
+          targetHw: 'm1',
+          means: 'With fresh contacts on L1, L2 and L3, MTR2 gets balanced 480 V 3-phase power.',
+          check: s => s.faultRepaired
+        },
+        runStep('Bring power back and start the line. Does the discharge roller spin smoothly?')
+      ],
+
+      m5_vfd_p046: [
+        {
+          kind: 'read', title: 'Verify Term 02 Start Signal',
+          ask: 'Before touching drive settings, prove Term 02 is actually getting 24 V.',
+          nudge: 'Measure VFD-T02 to 0V COM while the Run light is ON.',
+          how: 'Dial on V⎓, tap Blk→0V, and put Red on VFD-T02.',
+          targetNode: 'VFD1_DI2',
+          means: '24.1 V is right on Term 02 and the drive shows rdy (not Sto or F007). The hardware signal is good, so the drive is ignoring Term 02 by configuration.',
+          check: () => reads('VDC', 'VFD1_DI2', 'DC0_COM', 18, 30)
+        },
+        {
+          kind: 'look', title: 'Check PowerFlex 525 HIM Parameters',
+          ask: 'Inspect VFD1\'s front keypad (HIM) to see its Start Source parameter P046.',
+          nudge: 'Tap the PowerFlex 525 on the panel to open its HIM monitor.',
+          how: 'Tap VFD1 and read P046 [StartSrc] on the HIM display.',
+          targetHw: 'vfd1',
+          means: 'P046 is set to "1: Keypad" instead of "2: DigIn TrmBlk", so the drive ignores the 24 V Start wire on Term 02!',
+          check: s => s.selectedSvc === 'vfd1'
+        },
+        {
+          kind: 'call', ask: 'Do you need LOTO to change a keypad parameter on the front HIM?',
+          opts: [
+            { t: 'No — the front HIM needs power on and no covers are opened', ok: true, fb: 'Programming P046 from the front keypad is done energized without opening the drive.' },
+            { t: 'Yes — always lock out before pressing keypad buttons', fb: 'With power off the keypad is dark; LOTO is required when opening covers or touching wiring.' }
+          ]
+        },
+        {
+          kind: 'fix', title: 'Restore P046 = 2 (DigIn TrmBlk)',
+          ask: 'Set Parameter P046 back to DigIn TrmBlk on the PowerFlex HIM.',
+          nudge: 'Use the P046 button inside the VFD1 service drawer.',
+          how: 'In the VFD1 drawer, click "Set P046 = 2 (DigIn TrmBlk)".',
+          targetHw: 'vfd1',
+          means: 'Now the PowerFlex 525 obeys Term 02 again and ramps straight up to speed.',
+          check: s => s.faultRepaired
+        },
+        runStep('Confirm the main belt ramps up and runs cleanly.')
+      ],
+
+      m5_cr1_welded: [
+        {
+          kind: 'read', title: 'Check CR1 Coil When Stopped',
+          ask: 'Press STOP if running, then verify whether the PLC is still commanding CR1-A1.',
+          nudge: 'Measure CR1-A1 to 0V COM while the PLC Run light is OFF.',
+          how: 'Dial on V⎓, tap Blk→0V, and put Red on CR1-A1.',
+          targetNode: 'CR1_A1',
+          means: '0.00 V at CR1-A1 proves the PLC dropped its output cleanly. The relay coil is de-energized.',
+          check: () => !state.plcOut.cmdRun && reads('VDC', 'CR1_A1', 'DC0_COM', 0, 1)
+        },
+        {
+          kind: 'read', title: 'Check CR1 Output Contact 14',
+          ask: 'With CR1-A1 at 0 V, measure CR1-14 to 0V COM.',
+          nudge: 'An open NO contact with a dead coil should read 0 V on pin 14.',
+          how: 'Move Red to CR1-14 while Black stays on 0V COM.',
+          targetNode: 'CR1_NO_OUT',
+          means: '24.1 V on CR1-14 even though the coil is dead! The internal 13–14 output contact is welded shut, keeping VFD1 and M1 running.',
+          check: () => !state.plcOut.cmdRun && reads('VDC', 'CR1_NO_OUT', 'DC0_COM', 18, 30)
+        },
+        {
+          kind: 'call', ask: 'What caused the conveyor to ignore STOP?',
+          opts: [
+            { t: 'The STOP button PB2', fb: 'The PLC Run light and CR1-A1 both went to 0 V when STOP was pressed.' },
+            { t: 'Welded CR1 13–14 output contact', ok: true, fb: 'Power passes straight through CR1 pin 14 even with 0 V on the coil.' },
+            { t: 'PowerFlex 525', fb: 'The drive is just obeying the 24 V still coming from CR1-14.' }
+          ]
+        },
+        lotoStep(),
+        {
+          kind: 'fix', title: 'Replace Welded CR1 Relay',
+          ask: 'Swap out CR1 under LOTO.',
+          nudge: 'Tap CR1 on the panel and replace the relay.',
+          how: 'Tap CR1 → "Install New 24VDC Relay".',
+          targetHw: 'cr1',
+          means: 'With a fresh relay installed, CR1 13–14 opens cleanly whenever the PLC drops Cmd_Run.',
+          check: s => s.faultRepaired
+        },
+        runStep('Bring power back, press SAFE RST and START to verify normal run.')
       ]
     };
 
@@ -3211,7 +3665,10 @@
       m3_spd_loop: 'On a 4–20 mA loop, 0 mA always means trouble. Voltage across the input shows it quickly without breaking the loop.',
       m4_vfd_di2: 'When two things share a source and only one works, the source is good. Go straight to the part they do not share.',
       m4_loose_cr1: 'Having 24 V at the terminal strip does not mean having 24 V at the load. Measure at the part, while it is trying to work, and then measure across the connection.',
-      m4_vfd_f007: 'A drive fault code tells you what the drive felt, not what caused it. Look at the machine before you clear the code.'
+      m4_vfd_f007: 'A drive fault code tells you what the drive felt, not what caused it. Look at the machine before you clear the code.',
+      m5_single_phase: 'Never stop after checking just one 480 V pair. Always verify L1–L2, L2–L3 and L1–L3 (or clamp all three leads in A~) to catch a single-phased contactor.',
+      m5_vfd_p046: 'When a drive has 24 V on Term 02, healthy STO, and no fault code, check Start Source (P046) before blaming hardware.',
+      m5_cr1_welded: 'When a load refuses to stop even though the PLC output dropped to 0 V, check for a welded relay or contactor contact bypassing the coil.'
     };
 
     // -------------------------------------------------------------------------
@@ -3223,12 +3680,15 @@
     const PATHS = {
       DISC1_LOAD_L1: { from: 'DISC1_LINE_L1', via: 'disconnect DISC1' },
       DISC1_LOAD_L2: { from: 'DISC1_LINE_L2', via: 'disconnect DISC1' },
+      DISC1_LOAD_L3: { from: 'DISC1_LINE_L3', via: 'disconnect DISC1' },
       CB1_LOAD_L1: { from: 'DISC1_LOAD_L1', via: 'breaker CB1' },
       CB1_LOAD_L2: { from: 'DISC1_LOAD_L2', via: 'breaker CB1' },
+      CB1_LOAD_L3: { from: 'DISC1_LOAD_L3', via: 'breaker CB1' },
       CB2_LOAD_L1: { from: 'DISC1_LOAD_L1', via: 'breaker CB2' },
       CB2_LOAD_L2: { from: 'DISC1_LOAD_L2', via: 'breaker CB2' },
       M1_T1: { from: 'CB1_LOAD_L1', via: 'contactor M1', ...m1In },
       M1_T2: { from: 'CB1_LOAD_L2', via: 'contactor M1', ...m1In },
+      M1_T3: { from: 'CB1_LOAD_L3', via: 'contactor M1', ...m1In },
       CPT1_X1: { from: 'CB2_LOAD_L1', via: 'transformer CPT1' },
       FU2_LOAD: { from: 'CPT1_X1', via: 'fuse FU2' },
       PS1_POS: { from: 'FU2_LOAD', via: 'power supply PS1' },
@@ -3797,7 +4257,7 @@
         <!-- DISC1 Main Disconnect (L1 & L2 Line/Load Pads) -->
         <g class="clickable-hw" data-hw="disc1" filter="url(#hwShadow)">
           <rect x="28" y="28" width="86" height="134" rx="7" fill="#1e293b" stroke="${state.disc1On ? '#f59e0b' : '#22c55e'}" stroke-width="2"/>
-          <text x="71" y="42" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">DISC1 L1/L2</text>
+          <text x="71" y="42" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">DISC1 L1–L3</text>
           <!-- Yellow/Red Rotary Escutcheon -->
           <rect x="42" y="66" width="58" height="54" rx="6" fill="#eab308" stroke="#ca8a04" stroke-width="1.5"/>
           <circle cx="71" cy="93" r="17" fill="#1e293b"/>
@@ -3964,22 +4424,25 @@
           <text x="640" y="344" text-anchor="middle" fill="#cbd5e1" font-size="12">14</text>
         </g>
 
-        <!-- M1 Contactor + OL1 E1 Plus Overload (T1 & T2 Phase Pads) -->
+        <!-- M1 Contactor + OL1 E1 Plus Overload (T1, T2 & T3 Phase Pads) -->
         <g filter="url(#hwShadow)">
-          <rect x="690" y="236" width="164" height="206" rx="7" fill="#1e293b" stroke="${state.m1Energized ? '#22c55e' : (state.ol1Tripped ? '#ef4444' : '#64748b')}" stroke-width="2"/>
-          <text x="772" y="256" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">M1 Bulletin 100-C</text>
-          <rect x="706" y="268" width="132" height="36" rx="5" fill="#0f172a" stroke="#475569"/>
-          <rect x="716" y="${state.m1Energized ? 276 : 272}" width="112" height="${state.m1Energized ? 20 : 28}" rx="3" fill="${state.m1Energized ? '#16a34a' : '#334155'}"/>
-          <text x="772" y="291" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">${state.m1Energized ? 'PULLED IN' : 'DROPPED'}</text>
-          <text x="724" y="338" text-anchor="middle" fill="#cbd5e1" font-size="12">A1</text>
+          <g class="clickable-hw" data-svc="m1">
+            <rect x="690" y="236" width="164" height="206" rx="7" fill="#1e293b" stroke="${state.selectedSvc==='m1' ? '#38bdf8' : (state.m1Energized ? '#22c55e' : (state.ol1Tripped ? '#ef4444' : '#64748b'))}" stroke-width="${state.selectedSvc==='m1' ? 2.5 : 2}"/>
+            <text x="772" y="256" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">M1 Bulletin 100-C ⚙</text>
+            <rect x="706" y="268" width="132" height="36" rx="5" fill="#0f172a" stroke="#475569"/>
+            <rect x="716" y="${state.m1Energized ? 276 : 272}" width="112" height="${state.m1Energized ? 20 : 28}" rx="3" fill="${state.m1Energized ? '#16a34a' : '#334155'}"/>
+            <text x="772" y="291" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">${state.m1Energized ? 'PULLED IN' : 'DROPPED'}</text>
+            <text x="724" y="338" text-anchor="middle" fill="#cbd5e1" font-size="12">A1</text>
+          </g>
 
           <g class="clickable-hw" data-svc="ol1">
             <rect x="700" y="368" width="144" height="68" rx="5" fill="#111827" stroke="${state.selectedSvc==='ol1' ? '#38bdf8' : (state.ol1Tripped ? '#ef4444' : '#475569')}" stroke-width="1.5"/>
             <text x="772" y="385" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold">OL1 E1 Plus</text>
-            <text x="712" y="408" text-anchor="middle" fill="#cbd5e1" font-size="10">T1</text>
-            <text x="740" y="408" text-anchor="middle" fill="#cbd5e1" font-size="10">T2</text>
-            <rect x="760" y="396" width="76" height="30" rx="5" fill="${state.ol1Tripped ? '#2563eb' : '#334155'}" stroke="${state.ol1Tripped ? '#93c5fd' : '#475569'}"/>
-            <text x="798" y="415" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">${state.ol1Tripped ? 'TRIP! RST' : 'OK'}</text>
+            <text x="708" y="408" text-anchor="middle" fill="#cbd5e1" font-size="9.5">T1</text>
+            <text x="729" y="408" text-anchor="middle" fill="#cbd5e1" font-size="9.5">T2</text>
+            <text x="750" y="408" text-anchor="middle" fill="#cbd5e1" font-size="9.5">T3</text>
+            <rect x="766" y="396" width="72" height="30" rx="5" fill="${state.ol1Tripped ? '#2563eb' : '#334155'}" stroke="${state.ol1Tripped ? '#93c5fd' : '#475569'}"/>
+            <text x="802" y="415" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">${state.ol1Tripped ? 'TRIP! RST' : 'OK'}</text>
           </g>
         </g>
 
@@ -4040,6 +4503,7 @@
         sr1: [24, 214, 120, 178],
         cr1: [490, 220, 110, 166],
         vfd1: [690, 20, 168, 210],
+        m1: [686, 232, 172, 134],
         ol1: [696, 364, 152, 76],
         tb2_field: [570, 506, 158, 28],
         tb2_analog: [726, 506, 122, 28]
@@ -4060,6 +4524,23 @@
     function renderSchematicSvg() {
       const s = state.schemSheet;
       const v = state.voltages;
+      const flow = state.powerFlowOn && state.mode !== 'workorder';
+      const wCol = (cond, onCol, offCol = '#475569') => flow ? (cond ? onCol : offCol) : '#64748b';
+      const pfBtn = document.getElementById('btnPowerFlow');
+      if (pfBtn) {
+        if (state.mode === 'workorder') {
+          pfBtn.textContent = 'Paper Print (Work Order)';
+          pfBtn.className = 'px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold transition';
+        } else {
+          pfBtn.textContent = state.powerFlowOn ? 'Power Flow: ON' : 'Power Flow: OFF';
+          pfBtn.className = state.powerFlowOn
+            ? 'px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-400 font-semibold transition'
+            : 'px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold transition';
+        }
+      }
+      const pfLeg = document.getElementById('powerFlowLegend');
+      if (pfLeg) pfLeg.classList.toggle('hidden', !flow);
+
       let html = `<rect x="0" y="0" width="600" height="370" fill="#0b1220"/>`;
 
       if (s === 'power') {
@@ -4067,27 +4548,29 @@
         const cb1Live  = (v.CB1_LOAD_L1 ?? 0) > 200;
         const cb2Live  = (v.CB2_LOAD_L1 ?? 0) > 200;
         html += `
-          <text x="16" y="22" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 1: 480VAC (L1/L2) → 120VAC CONTROL → 24VDC DISTRIBUTION</text>
-          <!-- 480VAC L1 & L2 Phase Rails -->
-          <line x1="26" y1="54" x2="560" y2="54" stroke="${discLive ? '#f59e0b' : '#475569'}" stroke-width="2"/>
-          <line x1="26" y1="80" x2="560" y2="80" stroke="${discLive ? '#f97316' : '#475569'}" stroke-width="2"/>
-          <text x="26" y="42" fill="#f59e0b" font-size="11" font-family="monospace">480V L1</text>
-          <text x="26" y="96" fill="#f97316" font-size="11" font-family="monospace">480V L2</text>
-          <rect x="96" y="44" width="60" height="46" rx="4" fill="#1e293b" stroke="#94a3b8"/><text x="126" y="71" text-anchor="middle" fill="#fff" font-size="12">DISC1</text>
-          <rect x="234" y="44" width="54" height="46" rx="4" fill="#1e293b" stroke="#94a3b8"/><text x="261" y="71" text-anchor="middle" fill="#fff" font-size="12">CB1</text>
-          <text x="362" y="71" fill="#cbd5e1" font-size="12">→ VFD1 &amp; M1 (480V 3Φ)</text>
+          <text x="16" y="20" fill="#94a3b8" font-size="11.5" font-weight="bold">SHEET 1: 480VAC (L1/L2/L3) → 120VAC CONTROL → 24VDC DISTRIBUTION</text>
+          <!-- 480VAC L1, L2 & L3 Phase Rails -->
+          <line x1="26" y1="42" x2="560" y2="42" stroke="${wCol(discLive, '#f59e0b')}" stroke-width="2"/>
+          <line x1="26" y1="64" x2="560" y2="64" stroke="${wCol(discLive, '#f97316')}" stroke-width="2"/>
+          <line x1="26" y1="86" x2="560" y2="86" stroke="${wCol(discLive, '#ef4444')}" stroke-width="2"/>
+          <text x="26" y="34" fill="#f59e0b" font-size="10" font-family="monospace">L1</text>
+          <text x="26" y="57" fill="#f97316" font-size="10" font-family="monospace">L2</text>
+          <text x="26" y="100" fill="#ef4444" font-size="10" font-family="monospace">L3</text>
+          <rect x="96" y="34" width="60" height="60" rx="4" fill="#1e293b" stroke="#94a3b8"/><text x="126" y="68" text-anchor="middle" fill="#fff" font-size="12">DISC1</text>
+          <rect x="234" y="34" width="54" height="60" rx="4" fill="#1e293b" stroke="#94a3b8"/><text x="261" y="68" text-anchor="middle" fill="#fff" font-size="12">CB1</text>
+          <text x="362" y="68" fill="#cbd5e1" font-size="12">→ VFD1 &amp; M1 (480V 3Φ)</text>
 
           <!-- Branch to CB2 -> CPT1 -->
-          <line x1="184" y1="54" x2="184" y2="128" stroke="${discLive ? '#f59e0b' : '#475569'}" stroke-width="2"/>
-          <line x1="204" y1="80" x2="204" y2="154" stroke="${discLive ? '#f97316' : '#475569'}" stroke-width="2"/>
-          <line x1="184" y1="128" x2="320" y2="128" stroke="${cb2Live ? '#f59e0b' : '#475569'}" stroke-width="2"/>
-          <line x1="204" y1="154" x2="320" y2="154" stroke="${cb2Live ? '#f97316' : '#475569'}" stroke-width="2"/>
+          <line x1="184" y1="42" x2="184" y2="128" stroke="${wCol(discLive, '#f59e0b')}" stroke-width="2"/>
+          <line x1="204" y1="64" x2="204" y2="154" stroke="${wCol(discLive, '#f97316')}" stroke-width="2"/>
+          <line x1="184" y1="128" x2="320" y2="128" stroke="${wCol(cb2Live, '#f59e0b')}" stroke-width="2"/>
+          <line x1="204" y1="154" x2="320" y2="154" stroke="${wCol(cb2Live, '#f97316')}" stroke-width="2"/>
           <rect x="224" y="118" width="48" height="46" rx="4" fill="#1e293b" stroke="#94a3b8"/><text x="248" y="145" text-anchor="middle" fill="#fff" font-size="12">CB2</text>
           <rect x="320" y="114" width="96" height="54" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
           <text x="368" y="136" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">CPT1</text>
           <text x="368" y="154" text-anchor="middle" fill="#94a3b8" font-size="12">480→120V</text>
 
-          <line x1="416" y1="128" x2="554" y2="128" stroke="${(v.FU2_LOAD??0)>100 ? '#ef4444' : '#475569'}" stroke-width="2"/>
+          <line x1="416" y1="128" x2="554" y2="128" stroke="${wCol((v.FU2_LOAD??0)>100, '#ef4444')}" stroke-width="2"/>
           <rect x="454" y="114" width="52" height="28" rx="4" fill="#1e293b" stroke="#f87171"/><text x="480" y="132" text-anchor="middle" fill="#fff" font-size="12">FU2</text>
           <line x1="416" y1="154" x2="554" y2="154" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,2"/>
           <text x="466" y="170" fill="#94a3b8" font-size="12">120V Neutral (X2)</text>
@@ -4096,30 +4579,33 @@
           <text x="99" y="242" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">PS1 (24VDC)</text>
           <text x="99" y="260" text-anchor="middle" fill="#86efac" font-size="12">120V → 24V</text>
 
-          <line x1="154" y1="234" x2="230" y2="234" stroke="${(v.PS1_POS??0)>18 ? '#38bdf8' : '#475569'}" stroke-width="2.5"/>
-          <line x1="230" y1="204" x2="230" y2="306" stroke="${(v.PS1_POS??0)>18 ? '#38bdf8' : '#475569'}" stroke-width="2.5"/>
+          <line x1="154" y1="234" x2="230" y2="234" stroke="${wCol((v.PS1_POS??0)>18, '#38bdf8')}" stroke-width="2.5"/>
+          <line x1="230" y1="204" x2="230" y2="306" stroke="${wCol((v.PS1_POS??0)>18, '#38bdf8')}" stroke-width="2.5"/>
 
-          <line x1="230" y1="204" x2="430" y2="204" stroke="${(v.FU3_LOAD??0)>18 ? '#38bdf8' : '#475569'}" stroke-width="2"/>
+          <line x1="230" y1="204" x2="430" y2="204" stroke="${wCol((v.FU3_LOAD??0)>18, '#38bdf8')}" stroke-width="2"/>
           <rect x="266" y="190" width="54" height="26" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="293" y="207" text-anchor="middle" fill="#fff" font-size="12">FU3</text>
           <text x="438" y="208" fill="#cbd5e1" font-size="12">+24V PLC &amp; Inputs</text>
 
-          <line x1="230" y1="254" x2="430" y2="254" stroke="${(v.FU4_LOAD??0)>18 ? '#38bdf8' : '#475569'}" stroke-width="2"/>
+          <line x1="230" y1="254" x2="430" y2="254" stroke="${wCol((v.FU4_LOAD??0)>18, '#38bdf8')}" stroke-width="2"/>
           <rect x="266" y="240" width="54" height="26" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="293" y="257" text-anchor="middle" fill="#fff" font-size="12">FU4</text>
           <text x="438" y="258" fill="#cbd5e1" font-size="12">+24V Safety &amp; Ctrl</text>
 
-          <line x1="230" y1="306" x2="430" y2="306" stroke="${(v.FU5_LOAD??0)>18 ? '#38bdf8' : '#475569'}" stroke-width="2"/>
+          <line x1="230" y1="306" x2="430" y2="306" stroke="${wCol((v.FU5_LOAD??0)>18, '#38bdf8')}" stroke-width="2"/>
           <rect x="266" y="292" width="54" height="26" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="293" y="309" text-anchor="middle" fill="#fff" font-size="12">FU5</text>
           <text x="438" y="310" fill="#cbd5e1" font-size="12">+24V Field (TB2-03)</text>
 
           <line x1="154" y1="344" x2="540" y2="344" stroke="#94a3b8" stroke-width="2.5"/>
           <text x="42" y="348" fill="#94a3b8" font-size="12" font-family="monospace">0VDC COM (TB1-02)</text>
 
-          ${probeRingSvg('DISC1_LINE_L1', 68, 54)}
-          ${probeRingSvg('DISC1_LINE_L2', 68, 80)}
-          ${probeRingSvg('DISC1_LOAD_L1', 184, 54)}
-          ${probeRingSvg('DISC1_LOAD_L2', 204, 80)}
-          ${probeRingSvg('CB1_LOAD_L1', 316, 54)}
-          ${probeRingSvg('CB1_LOAD_L2', 316, 80)}
+          ${probeRingSvg('DISC1_LINE_L1', 68, 42)}
+          ${probeRingSvg('DISC1_LINE_L2', 68, 64)}
+          ${probeRingSvg('DISC1_LINE_L3', 68, 86)}
+          ${probeRingSvg('DISC1_LOAD_L1', 184, 42)}
+          ${probeRingSvg('DISC1_LOAD_L2', 204, 64)}
+          ${probeRingSvg('DISC1_LOAD_L3', 216, 86)}
+          ${probeRingSvg('CB1_LOAD_L1', 316, 42)}
+          ${probeRingSvg('CB1_LOAD_L2', 316, 64)}
+          ${probeRingSvg('CB1_LOAD_L3', 316, 86)}
           ${probeRingSvg('CB2_LOAD_L1', 298, 128)}
           ${probeRingSvg('CB2_LOAD_L2', 298, 154)}
           ${probeRingSvg('CPT1_X1', 432, 128)}
@@ -4134,11 +4620,11 @@
       } else if (s === 'safety') {
         html += `
           <text x="16" y="24" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 2: GUARDMASTER SR1 DUAL-CHANNEL SAFETY &amp; STUDIO 5000 INPUTS</text>
-          <line x1="30" y1="58" x2="386" y2="58" stroke="${(v.ESTOP_OUT??0)>=18 ? '#22c55e' : '#ef4444'}" stroke-width="2"/>
+          <line x1="30" y1="58" x2="386" y2="58" stroke="${wCol((v.ESTOP_OUT??0)>=18, '#22c55e', '#ef4444')}" stroke-width="2"/>
           <rect x="92" y="44" width="128" height="26" rx="4" fill="#1e293b" stroke="#f87171"/><text x="156" y="61" text-anchor="middle" fill="#fff" font-size="12">CH1: PB3 E-Stop</text>
-          <line x1="30" y1="92" x2="386" y2="92" stroke="${(v.GUARD_OUT??0)>=18 ? '#22c55e' : '#ef4444'}" stroke-width="2"/>
+          <line x1="30" y1="92" x2="386" y2="92" stroke="${wCol((v.GUARD_OUT??0)>=18, '#22c55e', '#ef4444')}" stroke-width="2"/>
           <rect x="92" y="78" width="128" height="26" rx="4" fill="#1e293b" stroke="#f87171"/><text x="156" y="95" text-anchor="middle" fill="#fff" font-size="12">CH2: GS1 Guard</text>
-          <line x1="30" y1="124" x2="386" y2="124" stroke="${(v.SR1_S34??0)>=18 ? '#38bdf8' : '#64748b'}" stroke-width="2"/>
+          <line x1="30" y1="124" x2="386" y2="124" stroke="${wCol((v.SR1_S34??0)>=18, '#38bdf8')}" stroke-width="2"/>
           <rect x="92" y="110" width="128" height="26" rx="4" fill="#1e293b" stroke="#60a5fa"/><text x="156" y="127" text-anchor="middle" fill="#fff" font-size="12">RST: PB4 (S34)</text>
 
           <rect x="386" y="42" width="160" height="96" rx="6" fill="#7f1d1d" stroke="#f87171"/>
@@ -4146,7 +4632,7 @@
           <text x="466" y="88" text-anchor="middle" fill="#fecaca" font-size="12">Monitored Reset S34</text>
           <text x="466" y="112" text-anchor="middle" fill="#86efac" font-size="12">13→14 (+24V SAFE)</text>
 
-          <line x1="30" y1="164" x2="540" y2="164" stroke="${(v.DC24_SAFE??0)>18 ? '#22c55e' : '#475569'}" stroke-width="2.5"/>
+          <line x1="30" y1="164" x2="540" y2="164" stroke="${wCol((v.DC24_SAFE??0)>18, '#22c55e')}" stroke-width="2.5"/>
           <text x="40" y="154" fill="#86efac" font-size="12">W104: +24V_SAFE (SR1 14 → VFD1 STO S1/S2 &amp; CR1/CR2 Contacts)</text>
 
           ${[
@@ -4155,7 +4641,7 @@
             { y: 280, lbl: 'VFD1 R1-R2 → Local:1:I.Data.7 (VFD_Hlthy)', key: 'TB1_15' },
             { y: 318, lbl: 'OL1 97-98 NO → Local:1:I.Data.8 (OL1_Trip)', key: 'TB1_16' }
           ].map(row => `
-            <line x1="40" y1="${row.y}" x2="540" y2="${row.y}" stroke="${(v[row.key]??0)>=15 ? (row.key==='TB1_16' ? '#ef4444' : '#22c55e') : '#475569'}" stroke-width="2"/>
+            <line x1="40" y1="${row.y}" x2="540" y2="${row.y}" stroke="${wCol((v[row.key]??0)>=15, row.key==='TB1_16' ? '#ef4444' : '#22c55e')}" stroke-width="2"/>
             <rect x="86" y="${row.y - 13}" width="292" height="26" rx="4" fill="#1e293b" stroke="#475569"/>
             <text x="232" y="${row.y + 4}" text-anchor="middle" fill="#e2e8f0" font-size="11.5">${row.lbl}</text>
             ${probeRingSvg(row.key, 434, row.y)}
@@ -4173,7 +4659,7 @@
           ${probeRingSvg('DC0_COM', 480, 354)}
         `;
       } else if (s === 'field') {
-        const on = (k, c) => (v[k] ?? 0) >= 15 ? c : '#475569';
+        const on = (k, c) => wCol((v[k] ?? 0) >= 15, c);
         const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${c}"/>`;
         // 3-wire PNP sensor: brown from the +24V field rail, blue to the 0V rail, black to the PLC input
         const sensor = (id, name, kind, y, brn, blu, blk, addr) => `
@@ -4195,10 +4681,12 @@
           ${probeRingSvg(brn, 192, y)}
           ${probeRingSvg(blu, 192, y + 48)}
           ${probeRingSvg(blk, 418, y + 24)}`;
-        const mtr = on('M1_T1', '#f59e0b');
+        const mtr1 = on('M1_T1', '#f59e0b');
+        const mtr2 = on('M1_T2', '#f97316');
+        const mtr3 = on('M1_T3', '#ef4444');
         const cb1 = on('CB1_LOAD_L1', '#f59e0b');
         html += `
-          <text x="16" y="22" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 4: FIELD SENSORS PX1 / PE1, START &amp; SS1 INPUTS, MTR2 POWER</text>
+          <text x="16" y="22" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 4: FIELD SENSORS PX1 / PE1, START &amp; SS1 INPUTS, MTR2 3Φ POWER</text>
           <!-- +24V field rail (FU5 → TB2-03) and 0V rail -->
           <line x1="36" y1="44" x2="36" y2="168" stroke="${on('TB2_03', '#38bdf8')}" stroke-width="2.5"/>
           <line x1="120" y1="132" x2="120" y2="240" stroke="#94a3b8" stroke-width="2.5"/>
@@ -4209,65 +4697,72 @@
           ${sensor('pe1', 'PE1', 'Photoeye', 168, 'PE1_BRN', 'PE1_BLU', 'TB2_02', 'Local:1:I.Data.6')}
 
           <!-- START & selector switch inputs -->
-          <line x1="36" y1="268" x2="446" y2="268" stroke="${on('TB1_12', '#22c55e')}" stroke-width="2"/>
-          <text x="48" y="262" fill="#38bdf8" font-size="11">FU3 +24V</text>
-          <rect x="216" y="255" width="150" height="26" rx="4" fill="#1e293b" stroke="#22c55e"/><text x="291" y="272" text-anchor="middle" fill="#fff" font-size="12">PB1 START (NO)</text>
-          <rect x="446" y="255" width="140" height="26" rx="4" fill="#1e293b" stroke="#475569"/><text x="516" y="272" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Local:1:I.Data.2</text>
-          <text x="36" y="300" fill="#cbd5e1" font-size="11">SS1 Selector (FU3 +24V):  AUTO → Local:1:I.Data.3   •   HAND → Local:1:I.Data.4</text>
+          <line x1="36" y1="264" x2="446" y2="264" stroke="${on('TB1_12', '#22c55e')}" stroke-width="2"/>
+          <text x="48" y="258" fill="#38bdf8" font-size="11">FU3 +24V</text>
+          <rect x="216" y="251" width="150" height="26" rx="4" fill="#1e293b" stroke="#22c55e"/><text x="291" y="268" text-anchor="middle" fill="#fff" font-size="12">PB1 START (NO)</text>
+          <rect x="446" y="251" width="140" height="26" rx="4" fill="#1e293b" stroke="#475569"/><text x="516" y="268" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Local:1:I.Data.2</text>
+          <text x="36" y="294" fill="#cbd5e1" font-size="11">SS1 Selector (FU3 +24V):  AUTO → Local:1:I.Data.3   •   HAND → Local:1:I.Data.4</text>
 
-          <!-- MTR2 power circuit -->
-          <line x1="36" y1="326" x2="216" y2="326" stroke="${cb1}" stroke-width="2"/>
-          <line x1="36" y1="350" x2="216" y2="350" stroke="${cb1}" stroke-width="2"/>
-          <line x1="294" y1="326" x2="446" y2="326" stroke="${mtr}" stroke-width="2"/>
-          <line x1="294" y1="350" x2="446" y2="350" stroke="${mtr}" stroke-width="2"/>
-          <text x="48" y="320" fill="#f59e0b" font-size="11">CB1 L1</text>
-          <text x="48" y="364" fill="#f97316" font-size="11">CB1 L2</text>
-          <rect x="216" y="312" width="150" height="50" rx="4" fill="#1e293b" stroke="${state.m1Energized ? '#22c55e' : '#64748b'}"/>
-          <text x="291" y="334" text-anchor="middle" fill="#fff" font-size="12">M1 Contacts</text>
-          <text x="291" y="351" text-anchor="middle" fill="#cbd5e1" font-size="11">+ OL1 Heaters</text>
-          <rect x="446" y="312" width="140" height="50" rx="4" fill="#1e293b" stroke="#94a3b8"/>
-          <text x="516" y="341" text-anchor="middle" fill="#fff" font-size="12">MTR2 (Discharge)</text>
+          <!-- MTR2 3-phase power circuit (L1/L2/L3 → T1/T2/T3) -->
+          <line x1="36" y1="316" x2="216" y2="316" stroke="${cb1}" stroke-width="2"/>
+          <line x1="36" y1="336" x2="216" y2="336" stroke="${cb1}" stroke-width="2"/>
+          <line x1="36" y1="356" x2="216" y2="356" stroke="${cb1}" stroke-width="2"/>
+          <line x1="366" y1="316" x2="446" y2="316" stroke="${mtr1}" stroke-width="2"/>
+          <line x1="366" y1="336" x2="446" y2="336" stroke="${mtr2}" stroke-width="2"/>
+          <line x1="366" y1="356" x2="446" y2="356" stroke="${mtr3}" stroke-width="2"/>
+          <text x="48" y="313" fill="#f59e0b" font-size="10">L1</text>
+          <text x="48" y="333" fill="#f97316" font-size="10">L2</text>
+          <text x="48" y="353" fill="#ef4444" font-size="10">L3</text>
+          <g class="clickable-hw" data-svc="m1">
+            <rect x="216" y="306" width="150" height="58" rx="4" fill="#1e293b" stroke="${state.m1Energized ? '#22c55e' : '#64748b'}"/>
+            <text x="291" y="330" text-anchor="middle" fill="#fff" font-size="12">M1 3Φ Contacts ⚙</text>
+            <text x="291" y="348" text-anchor="middle" fill="#cbd5e1" font-size="11">+ OL1 Heaters</text>
+          </g>
+          <rect x="446" y="306" width="140" height="58" rx="4" fill="#1e293b" stroke="#94a3b8"/>
+          <text x="516" y="339" text-anchor="middle" fill="#fff" font-size="12">MTR2 (3Φ 480V)</text>
 
           ${probeRingSvg('FU5_LOAD', 36, 44)}
           ${probeRingSvg('TB2_03', 36, 66)}
           ${probeRingSvg('DC0_COM', 120, 240)}
-          ${probeRingSvg('FU3_LOAD', 36, 268)}
-          ${probeRingSvg('TB1_12', 406, 268)}
-          ${probeRingSvg('CB1_LOAD_L1', 120, 326)}
-          ${probeRingSvg('CB1_LOAD_L2', 120, 350)}
-          ${probeRingSvg('M1_T1', 406, 326)}
-          ${probeRingSvg('M1_T2', 406, 350)}
+          ${probeRingSvg('FU3_LOAD', 36, 264)}
+          ${probeRingSvg('TB1_12', 406, 264)}
+          ${probeRingSvg('CB1_LOAD_L1', 120, 316)}
+          ${probeRingSvg('CB1_LOAD_L2', 120, 336)}
+          ${probeRingSvg('CB1_LOAD_L3', 120, 356)}
+          ${probeRingSvg('M1_T1', 406, 316)}
+          ${probeRingSvg('M1_T2', 406, 336)}
+          ${probeRingSvg('M1_T3', 406, 356)}
         `;
       } else {
         html += `
           <text x="16" y="24" fill="#94a3b8" font-size="12" font-weight="bold">SHEET 3: 1769-OB16 OUTPUTS, VFD1 STO/START, M1/OL1 &amp; 4–20mA</text>
-          <line x1="30" y1="68" x2="540" y2="68" stroke="${(v.TB1_20??0)>=15 ? '#f59e0b' : '#475569'}" stroke-width="2"/>
+          <line x1="30" y1="68" x2="540" y2="68" stroke="${wCol((v.TB1_20??0)>=15, '#f59e0b')}" stroke-width="2"/>
           <rect x="38" y="53" width="132" height="28" rx="4" fill="#1e293b" stroke="#fcd34d"/><text x="104" y="71" text-anchor="middle" fill="#fff" font-size="11.5">Local:2:O.Data.0</text>
           <rect x="342" y="53" width="106" height="28" rx="4" fill="#1e293b" stroke="#f59e0b"/><text x="395" y="71" text-anchor="middle" fill="#fff" font-size="12">CR1 Coil</text>
           <text x="510" y="60" fill="#94a3b8" font-size="12">0V</text>
 
           <!-- +24V_SAFE -> VFD STO S1/S2 & CR1 NO -> VFD Term 02 -->
-          <line x1="30" y1="126" x2="520" y2="126" stroke="${(v.CR1_NO_OUT??0)>=15 ? '#22c55e' : '#475569'}" stroke-width="2"/>
+          <line x1="30" y1="126" x2="520" y2="126" stroke="${wCol((v.CR1_NO_OUT??0)>=15, '#22c55e')}" stroke-width="2"/>
           <rect x="38" y="111" width="94" height="28" rx="4" fill="#1e293b" stroke="#22c55e"/><text x="85" y="129" text-anchor="middle" fill="#fff" font-size="12">+24V SAFE</text>
           <rect x="174" y="111" width="80" height="28" rx="4" fill="#1e293b" stroke="#f59e0b"/><text x="214" y="129" text-anchor="middle" fill="#fff" font-size="12">CR1 NO</text>
           <rect x="386" y="111" width="136" height="28" rx="4" fill="#7f1d1d" stroke="#f87171"/><text x="454" y="129" text-anchor="middle" fill="#fff" font-size="12">VFD1 Term 02</text>
 
           <!-- Dedicated Hardwired STO Branch from +24V_SAFE -->
-          <line x1="152" y1="126" x2="152" y2="162" stroke="${(v.VFD1_STO??0)>=15 ? '#22c55e' : '#ef4444'}" stroke-width="2"/>
-          <line x1="152" y1="162" x2="310" y2="162" stroke="${(v.VFD1_STO??0)>=15 ? '#22c55e' : '#ef4444'}" stroke-width="2"/>
+          <line x1="152" y1="126" x2="152" y2="162" stroke="${wCol((v.VFD1_STO??0)>=15, '#22c55e', '#ef4444')}" stroke-width="2"/>
+          <line x1="152" y1="162" x2="310" y2="162" stroke="${wCol((v.VFD1_STO??0)>=15, '#22c55e', '#ef4444')}" stroke-width="2"/>
           <rect x="200" y="149" width="116" height="24" rx="4" fill="#7f1d1d" stroke="#f87171"/><text x="258" y="165" text-anchor="middle" fill="#fecaca" font-size="11">VFD1 STO S1/S2</text>
 
           <!-- CR1-14 -> OL1 95-96 NC -> M1 Coil -->
-          <line x1="336" y1="126" x2="336" y2="202" stroke="${(v.CR1_NO_OUT??0)>=15 ? '#22c55e' : '#475569'}" stroke-width="2"/>
-          <line x1="336" y1="202" x2="520" y2="202" stroke="${(v.M1_A1??0)>=15 ? '#22c55e' : '#475569'}" stroke-width="2"/>
+          <line x1="336" y1="126" x2="336" y2="202" stroke="${wCol((v.CR1_NO_OUT??0)>=15, '#22c55e')}" stroke-width="2"/>
+          <line x1="336" y1="202" x2="520" y2="202" stroke="${wCol((v.M1_A1??0)>=15, '#22c55e')}" stroke-width="2"/>
           <rect x="344" y="188" width="76" height="26" rx="4" fill="#1e293b" stroke="${state.ol1Tripped ? '#ef4444' : '#22c55e'}"/><text x="382" y="205" text-anchor="middle" fill="#fff" font-size="11">OL1 95-96</text>
           <rect x="444" y="188" width="90" height="26" rx="4" fill="#1e293b" stroke="#22c55e"/><text x="489" y="205" text-anchor="middle" fill="#fff" font-size="11.5">M1 Coil</text>
 
-          <line x1="30" y1="258" x2="520" y2="258" stroke="${(v.TB1_21??0)>=15 ? '#f59e0b' : '#475569'}" stroke-width="2"/>
+          <line x1="30" y1="258" x2="520" y2="258" stroke="${wCol((v.TB1_21??0)>=15, '#f59e0b')}" stroke-width="2"/>
           <rect x="38" y="243" width="132" height="28" rx="4" fill="#1e293b" stroke="#fcd34d"/><text x="104" y="261" text-anchor="middle" fill="#fff" font-size="11.5">Local:2:O.Data.1</text>
           <rect x="234" y="243" width="94" height="28" rx="4" fill="#1e293b" stroke="#f59e0b"/><text x="281" y="261" text-anchor="middle" fill="#fff" font-size="12">CR2 → SOL1</text>
 
-          <line x1="30" y1="318" x2="540" y2="318" stroke="${state.plcAiMa >= 4 ? '#38bdf8' : '#ef4444'}" stroke-width="2"/>
+          <line x1="30" y1="318" x2="540" y2="318" stroke="${wCol(state.plcAiMa >= 4, '#38bdf8', '#ef4444')}" stroke-width="2"/>
           <rect x="42" y="302" width="146" height="30" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="115" y="321" text-anchor="middle" fill="#fff" font-size="12">SPD1 (4–20mA)</text>
           <rect x="330" y="302" width="188" height="30" rx="4" fill="#1e293b" stroke="#38bdf8"/><text x="424" y="321" text-anchor="middle" fill="#fff" font-size="12">1769-IF4 Ch0 (250Ω)</text>
 
@@ -4497,18 +4992,54 @@
       return `${String(Math.floor(sec / 60)).padStart(2,'0')}:${String(sec % 60).padStart(2,'0')}`;
     }
 
+    function renderHmiTab() {
+      const modePill = document.getElementById('hmiModePill');
+      const statePill = document.getElementById('hmiStatePill');
+      if (!modePill || !statePill) return;
+      modePill.textContent = state.hoa === 'HAND' ? 'HAND (JOG)' : state.hoa;
+      const isFaulted = !state.plcPowered || state.ps1Foldback || state.vfdFault || state.ol1Tripped || state.jamLatched || state.plcSpeedLost || !state.sr1Latched;
+      const stateTxt = !state.plcPowered ? 'PLC OFFLINE' : (state.vfdState === 'RUN' ? 'RUNNING' : (state.vfdState === 'STO' ? 'E-STOP / STO' : (isFaulted ? 'FAULTED' : 'READY')));
+      statePill.textContent = stateTxt;
+      statePill.className = `px-2 py-0.5 rounded font-bold border ${state.vfdState === 'RUN' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : (isFaulted ? 'bg-red-500/20 text-red-400 border-red-500/40' : 'bg-slate-800 text-slate-200 border-slate-600')}`;
+      document.getElementById('hmiHz').textContent = `${state.vfdHz.toFixed(1)} Hz`;
+      document.getElementById('hmiAmps').textContent = `${state.vfdAmps.toFixed(1)} / ${state.m1Amps.toFixed(1)} A`;
+      document.getElementById('hmiMa').textContent = `${state.plcAiMa.toFixed(1)} mA`;
+      document.getElementById('hmiCount').textContent = String(state.partsSorted);
+
+      const act = [];
+      if (!state.plcPowered) act.push('Control Power Lost (24VDC / CompactLogix Offline)');
+      if (state.ps1Foldback) act.push('PS1 24VDC Overload Foldback');
+      if (state.plcPowered && !state.sr1Latched) act.push('Guardmaster SR1 Safety Circuit Open');
+      if (state.vfdState === 'STO') act.push('PowerFlex 525 Safe Torque Off (Sto)');
+      if (state.vfdFault) act.push(`PowerFlex 525 Fault ${state.vfdFault} (Motor Overload)`);
+      if (state.ol1Tripped) act.push('E1 Plus Overload OL1 Tripped (MTR2)');
+      if (state.jamLatched) act.push('End-of-Line Photoeye Jam Fault (4.0s TON)');
+      if (state.plcSpeedLost) act.push('4–20mA Speed Reference Lost (<2.0 mA)');
+
+      const actEl = document.getElementById('hmiActiveAlarms');
+      actEl.innerHTML = act.length
+        ? act.map(a => `<div class="px-2.5 py-1.5 rounded-lg bg-red-500/20 border border-red-500/40 text-red-300 font-bold">⚠ ${a}</div>`).join('')
+        : `<div class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 font-semibold">✓ No Active Alarms — System Normal</div>`;
+
+      const histEl = document.getElementById('hmiAlarmHistory');
+      histEl.innerHTML = state.hmiAlarms.length
+        ? state.hmiAlarms.map(a => `<div class="px-2 py-1 rounded bg-slate-900 border border-slate-700 flex items-center gap-2"><span class="text-slate-400 shrink-0">${a.ts}</span><span class="${a.sev === 'error' ? 'text-red-400' : 'text-amber-400'}">${a.text}</span></div>`).join('')
+        : `<div class="text-slate-400 px-2 py-1">No alarms logged yet during this shift.</div>`;
+    }
+
     function renderWorkflowSteps() {
       const sc = SCENARIOS[state.scenarioIdx];
       const box = document.getElementById('workflowSteps');
-      if (!sc.faultKey) {
+      const hasTicket = Boolean(sc.faultKey || (state.customFaultList && state.customFaultList.length));
+      if (!hasTicket) {
         box.innerHTML = `
           <div class="col-span-2 sm:col-span-4 text-[var(--muted-foreground)]">
-            <strong>Free Play:</strong> Probe 480V L1–L2 / 120V / 24V screws, pull a fuse/relay onto the Bench Tester, or choose a <strong>Module 1–4 Ticket</strong> above!
+            <strong>Free Play:</strong> Probe 480V L1–L2–L3 / 120V / 24V screws, test Clamp A~, or choose a <strong>Module 1–5 Ticket</strong> above!
           </div>`;
         return;
       }
       const s1 = state.diagnosedFault;
-      const s2 = !sc.requiresLoto || (!state.disc1On && state.lotoApplied && state.deadVerified) || state.faultRepaired;
+      const s2 = (!sc.requiresLoto && !state.customFaults) || (!state.disc1On && state.lotoApplied && state.deadVerified) || state.faultRepaired;
       const s3 = state.faultRepaired;
       const s4 = state.ticketClosed;
 
@@ -4529,10 +5060,20 @@
       const sc = SCENARIOS[state.scenarioIdx];
       document.getElementById('scenarioSelect').value = String(state.scenarioIdx);
       const tb = document.getElementById('ticketBadge');
-      tb.textContent = state.ticketClosed ? 'TICKET CLOSED ✓' : getModuleLabel(sc);
-      tb.className = `self-start shrink-0 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wide ${state.ticketClosed ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}`;
-      document.getElementById('ticketTitle').textContent = getScenarioDisplayTitle(sc, state.ticketClosed);
-      document.getElementById('ticketComplaint').textContent = sc.complaint;
+      if (state.customFaults) {
+        const rem = state.customFaults.size;
+        tb.textContent = state.ticketClosed ? 'EVAL PASSED ✓' : `INSTRUCTOR • ${rem} LEFT`;
+        tb.className = `self-start shrink-0 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wide ${state.ticketClosed ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/40' : 'bg-red-500/15 text-red-400 border border-red-500/40'}`;
+        document.getElementById('ticketTitle').textContent = state.ticketClosed
+          ? `Instructor Evaluation Closed (${state.customFaultList.join(' + ')})`
+          : `Instructor Evaluation: ${state.customFaultList.length} Fault${state.customFaultList.length > 1 ? 's' : ''} Active`;
+        document.getElementById('ticketComplaint').textContent = '"Instructor-assigned live troubleshooting test. Use your DMM, HMI, prints, and LOTO procedures to diagnose and repair every active fault."';
+      } else {
+        tb.textContent = state.ticketClosed ? 'TICKET CLOSED ✓' : getModuleLabel(sc);
+        tb.className = `self-start shrink-0 px-2.5 py-0.5 rounded-md font-bold uppercase tracking-wide ${state.ticketClosed ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}`;
+        document.getElementById('ticketTitle').textContent = getScenarioDisplayTitle(sc, state.ticketClosed);
+        document.getElementById('ticketComplaint').textContent = sc.complaint;
+      }
 
       const mg = document.getElementById('modeGuided');
       const mw = document.getElementById('modeWorkOrder');
@@ -4645,6 +5186,7 @@
       if (state.activeTab === 'schematic') renderSchematicSvg();
       if (state.activeTab === 'ladder') renderLadderSvg();
       if (state.activeTab === 'machine') renderMachineSvg();
+      if (state.activeTab === 'hmi') renderHmiTab();
       if (state.activeTab === 'coach') renderCoachTab();
       if (state.selectedSvc === 'vfd1' && state.svcView === 'bench') renderServiceDrawer();
       if (state.selectedSvc && state.svcView === 'pinout') renderPinoutDiagram(state.selectedSvc);
@@ -4653,6 +5195,8 @@
     function loadScenario(idx) {
       state.scenarioIdx = idx;
       const sc = SCENARIOS[idx];
+      state.customFaults = null;
+      state.customFaultList = [];
       state.activeFault = sc.faultKey;
       state.faultRepaired = !sc.faultKey;
       state.ticketClosed = false;
@@ -4690,6 +5234,7 @@
       state.prevS34High = false;
       state.ol1Tripped = sc.initialState.ol1Tripped ?? false;
       state.vfdFault = sc.initialState.vfdFault ?? null;
+      state.vfdP046 = sc.initialState.vfdP046 || '2: DigIn TrmBlk';
       state.vfdBusVolts = 650;
       state.rollerJammed = sc.initialState.rollerJammed ?? false;
       state.beltJammed = sc.initialState.beltJammed ?? false;
@@ -4697,6 +5242,9 @@
       state.jamLatched = false;
       state.divertTimerMs = 0;
       state.plcOut.cmdRun = Boolean(sc.initialState.running);
+      state.partsSorted = 0;
+      state.hmiAlarms = [];
+      state.hmiPrevAlarmKeys = new Set();
 
       resetGuide();
       state.usedGuidedMode = (state.mode === 'guided');
@@ -4726,6 +5274,28 @@
       renderServiceDrawer();
       renderCoachTab();
       syncGuidedWalkthrough();
+    }
+
+    function launchCustomFaults(faultKeys, blind = true) {
+      if (!faultKeys || !faultKeys.length) return;
+      if (blind) state.mode = 'workorder';
+      loadScenario(0);
+      state.customFaults = new Set(faultKeys);
+      state.customFaultList = [...faultKeys];
+      state.activeFault = faultKeys[0];
+      state.faultRepaired = false;
+      state.usedGuidedMode = (state.mode === 'guided');
+      if (state.customFaults.has('ol1_tripped')) { state.ol1Tripped = true; state.rollerJammed = true; }
+      if (state.customFaults.has('vfd_f007_jam')) { state.vfdFault = 'F007'; state.beltJammed = true; }
+      if (state.customFaults.has('vfd_param_p046')) { state.vfdP046 = '1: Keypad'; }
+      if (state.customFaults.has('fu2_blown') || state.customFaults.has('pb3_open_nc') || state.customFaults.has('gs1_misaligned') || state.customFaults.has('sr1_open_reset') || state.customFaults.has('sr1_bad_out')) {
+        state.sr1Latched = false;
+      }
+      state.logs = [];
+      addLog(`Instructor Evaluation started (${faultKeys.length} fault${faultKeys.length > 1 ? 's' : ''} injected).`, 'warn');
+      stepSimulation(50);
+      renderHeaderAndBanner();
+      renderAll();
     }
 
     function handleProbeClick(e) {
@@ -4890,6 +5460,15 @@
       setTab('schematic');
 
       document.getElementById('schemSheet').addEventListener('change', e => { state.schemSheet = e.target.value; renderSchematicSvg(); });
+      document.getElementById('btnPowerFlow').addEventListener('click', () => {
+        if (state.mode === 'workorder') return;
+        state.powerFlowOn = !state.powerFlowOn;
+        renderSchematicSvg();
+      });
+      document.getElementById('btnHmiAck').addEventListener('click', () => {
+        state.hmiAlarms = [];
+        renderHmiTab();
+      });
       document.getElementById('btnToggleGuard').addEventListener('click', () => { state.guardClosed = !state.guardClosed; addLog(`Guard Gate GS1 ${state.guardClosed ? 'CLOSED' : 'OPENED'}.`); stepSimulation(50); renderAll(); });
       document.getElementById('btnTestMetal').addEventListener('click', () => { state.holdMetalTarget = !state.holdMetalTarget; stepSimulation(50); renderAll(); });
       document.getElementById('speedSlider').addEventListener('input', e => { state.speedPotMa = Number(e.target.value); document.getElementById('speedSliderVal').textContent = `${state.speedPotMa.toFixed(1)}mA`; });
@@ -4966,6 +5545,99 @@
         refreshProgressUI();
         addLog('Local training progress cleared.', 'info');
       });
+
+      const showSyncMsg = (msg, isErr = false) => {
+        const el = document.getElementById('syncStatusMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = `text-xs font-semibold ${isErr ? 'text-red-500' : 'text-emerald-500'}`;
+        el.classList.remove('hidden');
+      };
+      document.getElementById('btnCopySyncCode').addEventListener('click', () => {
+        const code = encodeSyncCode();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => showSyncMsg('Sync code copied! Paste it into "Import Code" on your other device.')).catch(() => window.prompt('Copy this CP-101 Sync Code:', code));
+        } else {
+          window.prompt('Copy this CP-101 Sync Code:', code);
+        }
+      });
+      document.getElementById('btnPasteSyncCode').addEventListener('click', () => {
+        const code = window.prompt('Paste a CP-101 Sync Code from your other device:');
+        if (!code) return;
+        try {
+          const n = mergeProgressObject(decodeSyncCode(code));
+          showSyncMsg(`Synced ${n} completed ticket${n === 1 ? '' : 's'} into this device!`);
+        } catch (_) {
+          showSyncMsg('Invalid sync code — please copy the full CP101:... string.', true);
+        }
+      });
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ app: 'CP-101', exportedAt: new Date().toISOString(), progress: loadProgress() }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'cp101-progress.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showSyncMsg('Exported cp101-progress.json!');
+      });
+      document.getElementById('inputImportJson').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const n = mergeProgressObject(parsed.progress || parsed);
+            showSyncMsg(`Imported ${n} completed ticket${n === 1 ? '' : 's'} from JSON!`);
+          } catch (_) {
+            showSyncMsg('Could not parse JSON file.', true);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Instructor / Custom & Compound Fault Builder Modal
+      const populateInstructorGrid = () => {
+        const grid = document.getElementById('instructorFaultGrid');
+        if (!grid) return;
+        const faultScs = SCENARIOS.filter(s => Boolean(s.faultKey));
+        grid.innerHTML = faultScs.map(sc => `
+          <label class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2 flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="inst-fault-chk mt-0.5" value="${sc.faultKey}" />
+            <span class="min-w-0">
+              <span class="font-bold text-[var(--foreground)] block truncate">${sc.title}</span>
+              <span class="text-[var(--muted-foreground)]">${sc.module}</span>
+            </span>
+          </label>`).join('');
+      };
+      document.getElementById('btnOpenInstructor').addEventListener('click', () => {
+        document.getElementById('progressModal').classList.add('hidden');
+        populateInstructorGrid();
+        document.getElementById('instructorModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseInstructor').addEventListener('click', () => {
+        document.getElementById('instructorModal').classList.add('hidden');
+      });
+      document.getElementById('instructorModal').addEventListener('click', e => {
+        if (e.target.id === 'instructorModal') e.currentTarget.classList.add('hidden');
+      });
+      document.getElementById('btnInstructorRandom').addEventListener('click', () => {
+        const chks = [...document.querySelectorAll('.inst-fault-chk')];
+        chks.forEach(c => c.checked = false);
+        const pool = chks.filter(c => c.value !== 'fu2_blown');
+        for (let i = 0; i < 2 && pool.length; i++) {
+          const pick = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+          pick.checked = true;
+        }
+      });
+      document.getElementById('btnInstructorInject').addEventListener('click', () => {
+        const keys = [...document.querySelectorAll('.inst-fault-chk')].filter(c => c.checked).map(c => c.value);
+        if (!keys.length) return;
+        const blind = document.getElementById('chkInstructorBlind').checked;
+        document.getElementById('instructorModal').classList.add('hidden');
+        launchCustomFaults(keys, blind);
+      });
+
       refreshProgressUI();
 
       // Register offline Service Worker (Network-First + automatic update activation on iPad PWA)
