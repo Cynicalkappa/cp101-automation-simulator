@@ -198,6 +198,7 @@ button, select, input, svg {
 .min-w-\[540px\] { min-width: 540px; }
 .min-h-\[84px\] { min-height: 84px; }
 .max-w-\[260px\] { max-width: 260px; }
+.max-w-\[360px\] { max-width: 360px; }
 .max-w-\[680px\] { max-width: 680px; }
 .max-w-\[1540px\] { max-width: 1540px; }
 .max-h-\[82px\] { max-height: 82px; }

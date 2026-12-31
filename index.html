@@ -151,18 +151,34 @@
 
         <!-- PANEL CP-101 SUBPANEL INTERIOR -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
-          <!-- Touch-Friendly Active Lead Bar & Mini Live DMM Pill -->
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)] mr-0.5">Probe:</span>
-              <button id="quickRedLead" class="px-2.5 py-1.5 rounded-lg font-bold border-2 border-red-500 bg-red-500/15 text-red-500 transition">Red (+)</button>
-              <button id="quickBlkLead" class="px-2.5 py-1.5 rounded-lg font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition">Blk (COM)</button>
-              <button id="quickClip0V" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium">Blk→0V</button>
-              <button id="quickClipN" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium">Blk→120N</button>
+          <!-- Touch-Friendly Active Lead Bar, Quick Meter Dial & Mini Live DMM Pill -->
+          <div class="space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)] mr-0.5">Probe:</span>
+                <button id="quickRedLead" class="px-2.5 py-1.5 rounded-lg font-bold border-2 border-red-500 bg-red-500/15 text-red-500 transition">Red (+)</button>
+                <button id="quickBlkLead" class="px-2.5 py-1.5 rounded-lg font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition">Blk (COM)</button>
+                <button id="quickClip0V" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium">Blk→0V</button>
+                <button id="quickClipN" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium">Blk→120N</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="dmm-lcd px-3 py-1.5 rounded-lg border border-slate-700 mono text-xs font-extrabold flex items-center gap-2">
+                  <span id="miniDmmVal">24.10 VDC</span>
+                  <span id="miniDmmNodes" class="font-semibold opacity-75">PS1+ ↔ 0V</span>
+                </div>
+                <button id="quickReplaceDmmFuse" class="hidden px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition">Replace Fuse</button>
+              </div>
             </div>
-            <div class="dmm-lcd px-3 py-1.5 rounded-lg border border-slate-700 mono text-xs font-extrabold flex items-center gap-2">
-              <span id="miniDmmVal">24.10 VDC</span>
-              <span id="miniDmmNodes" class="font-semibold opacity-75">PS1+ ↔ 0V</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)] mr-0.5">Meter:</span>
+              <div class="grid grid-cols-6 gap-1 flex-1 min-w-[240px] max-w-[360px]">
+                <button data-dmm="OFF" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">OFF</button>
+                <button data-dmm="VAC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V~</button>
+                <button data-dmm="VDC" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">V⎓</button>
+                <button data-dmm="OHM" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">Ω</button>
+                <button data-dmm="CONT" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">)))</button>
+                <button data-dmm="MA" class="dial-btn text-xs py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200">mA</button>
+              </div>
             </div>
           </div>
 
@@ -4605,6 +4621,8 @@
 
       const fuseBtn = document.getElementById('btnReplaceDmmFuse');
       if (fuseBtn) fuseBtn.classList.toggle('hidden', !state.mAFuseBlown);
+      const quickFuseBtn = document.getElementById('quickReplaceDmmFuse');
+      if (quickFuseBtn) quickFuseBtn.classList.toggle('hidden', !state.mAFuseBlown);
 
       document.getElementById('redProbeName').textContent = NODES[state.redProbe].short;
       document.getElementById('blackProbeName').textContent = NODES[state.blackProbe].short;
@@ -4885,14 +4903,16 @@
         checkDiagnosticEvidence();
         renderAll();
       }));
-      document.getElementById('btnReplaceDmmFuse').addEventListener('click', () => {
+      const replaceDmmFuse = () => {
         state.mAFuseBlown = false;
         state.dmmMode = 'VDC';
         state.lastSafetyWarnKey = '';
         addLog('Installed new 440mA 1000V HRC fuse in DMM and switched dial back to VDC.', 'info');
         computeMultimeter();
         renderAll();
-      });
+      };
+      document.getElementById('btnReplaceDmmFuse').addEventListener('click', replaceDmmFuse);
+      document.getElementById('quickReplaceDmmFuse').addEventListener('click', replaceDmmFuse);
       const setLead = l => { state.activeLead = l; renderAll(); };
       const clipBlack = k => { state.blackProbe = k; state.meterTouched = true; state.activeLead = 'red'; state.lastSafetyWarnKey = ''; computeMultimeter(); checkDiagnosticEvidence(); renderAll(); };
       document.getElementById('selectRedLead').addEventListener('click', () => setLead('red'));

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cp101-lab-v3';
+const CACHE_NAME = 'cp101-lab-v4';
 const ASSETS = [
   './',
   './index.html',
