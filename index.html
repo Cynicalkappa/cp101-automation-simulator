@@ -5262,11 +5262,11 @@
         const isR = state.redProbe === k;
         const isB = state.blackProbe === k;
         if (isR && isB) {
-          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-amber-400 bg-amber-500/20 text-amber-300 font-mono font-bold transition';
+          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-amber-500 bg-amber-500 text-slate-950 font-mono font-bold transition';
         } else if (isR) {
-          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-red-500 bg-red-500/20 text-red-400 font-mono font-bold transition';
+          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-red-600 bg-red-600 text-white font-mono font-bold transition';
         } else if (isB) {
-          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-slate-400 bg-slate-500/20 text-slate-200 font-mono font-bold transition';
+          btn.className = 'door-probe-btn px-1.5 py-1 rounded border-2 border-sky-400 bg-slate-800 text-white font-mono font-bold transition';
         } else {
           btn.className = 'door-probe-btn px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono font-bold transition';
         }
@@ -5661,6 +5661,7 @@
       bindSvgTap('machineSvg', handleSvgAction);
       bindSvgTap('benchSvg', handleProbeClick);
       bindSvgTap('pinoutSvg', handleProbeClick);
+      document.getElementById('doorBackplateStrip').addEventListener('click', handleProbeClick);
 
       // Progress modal & theme toggle
       applyTheme((() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (_) { return 'dark'; } })());
