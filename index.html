@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./program.css" />
   <title>CP-101 Automation Troubleshooting Lab (Allen-Bradley)</title>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -293,6 +294,7 @@
           <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1.5 border-b border-[var(--border)]">
             <button data-tab="schematic" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Wiring Prints</button>
             <button data-tab="ladder" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Studio 5000</button>
+            <button data-tab="program" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Program</button>
             <button data-tab="machine" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Conveyor Cell</button>
             <button data-tab="hmi" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">PanelView HMI</button>
             <button data-tab="coach" class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] font-semibold transition">Coach &amp; Ticket</button>
@@ -367,6 +369,7 @@
 
           <!-- TAB 2: STUDIO 5000 LADDER -->
           <div id="tab-ladder" class="tab-pane hidden space-y-2">
+            <div id="ladderOverride" class="hidden ld-banner text-xs">Your program is running. This view shows the factory program, not yours.</div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span class="text-[var(--muted-foreground)]">1769-L33ER — <span id="plcOnlineBadge" class="font-bold text-emerald-500">ONLINE (RUN)</span></span>
               <span id="plcAnalogHeader" class="mono font-medium text-[var(--foreground)]">Local:3:I.Ch0Data = 14.0 mA</span>
@@ -374,6 +377,28 @@
             <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[#0b1220]" style="-webkit-overflow-scrolling: touch;">
               <svg id="ladderSvg" viewBox="0 0 600 370" class="w-full min-w-[440px] h-auto block select-none"></svg>
             </div>
+          </div>
+
+          <!-- PROGRAM MODE: user ladder logic -->
+          <div id="tab-program" class="tab-pane hidden space-y-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnRunProgram" type="button" class="ld-run">Run my program</button>
+              <label class="text-[var(--muted-foreground)]">Load:
+                <select id="programExample" class="ld-sel">
+                  <option value="">choose…</option>
+                  <option value="blank">Blank rung</option>
+                  <option value="sealin">Start / stop seal-in</option>
+                  <option value="sorter">Metal sorter</option>
+                </select>
+              </label>
+              <span id="programStatus" class="font-bold"></span>
+            </div>
+            <div class="text-[var(--muted-foreground)]">Your rungs replace the factory PLC program. The safety relay, STO and overload stay hardwired. Use START, STOP and the HOA switch on the panel to test.</div>
+            <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[#0f172a]">
+              <svg id="programMachineSvg" viewBox="0 0 600 365" class="ld-mirror w-full min-w-[440px] h-auto block select-none"></svg>
+            </div>
+            <div id="programEditor" class="space-y-2"></div>
+            <details><summary>I/O list</summary><div id="programIo" class="mono"></div></details>
           </div>
 
           <!-- TAB 3: CONVEYOR CELL -->
@@ -560,6 +585,7 @@
     </div>
   </div>
 
+  <script src="./program.js"></script>
   <script>
   (() => {
     // =========================================================================
@@ -858,6 +884,7 @@
       plcAiMa: 14.0,
       plcSpeedLost: false,
       plcSystemReady: false,
+      programRun: false,
       plcOut: { cmdRun: false, cmdDivert: false, lightRun: false, lightFault: false },
       jamTimerMs: 0,
       jamLatched: false,
@@ -1332,6 +1359,7 @@
         state.jamTimerMs = 0;
         state.jamLatched = false;
         state.divertTimerMs = 0;
+        LadderLab.reset();
       } else {
         state.plcIn.safetyOk   = v.TB1_10 >= 15.0;
         state.plcIn.pbStop     = v.TB1_11 >= 15.0;
@@ -1343,6 +1371,15 @@
         state.plcIn.vfdHealthy = v.TB1_15 >= 15.0;
         state.plcIn.ol1Tripped = v.TB1_16 >= 15.0;
 
+        if (state.programRun) {
+          // Program mode: the user's rungs stand in for the factory logic below.
+          state.plcSpeedLost = state.plcAiMa < 2.0;
+          LadderLab.run(state.plcIn, state.plcSpeedLost, state.plcOut, dtMs);
+          state.plcSystemReady = state.plcIn.safetyOk && state.plcIn.vfdHealthy && !state.plcIn.ol1Tripped && !state.plcSpeedLost;
+          state.jamLatched = false;
+          state.jamTimerMs = 0;
+          state.divertTimerMs = 0;
+        } else {
         // OTU Jam_Fault via PB4 Reset or PB2 Stop when PE1 is clear
         if ((state.pbResetHeld || !state.plcIn.pbStop) && state.plcIn.peEndJam) {
           state.jamLatched = false;
@@ -1383,6 +1420,7 @@
         state.plcOut.cmdDivert = state.plcOut.cmdRun && state.plcIn.hoaAuto && state.divertTimerMs > 0;
         state.plcOut.lightRun = state.plcOut.cmdRun;
         state.plcOut.lightFault = !state.plcSystemReady;
+        }
       }
 
       // Outputs, Relays, Contactor, PowerFlex 525 STO, P046 & Start
@@ -1481,7 +1519,7 @@
             if (b.y > 105) respawnBox(b);
           } else {
             b.x += px;
-            if (v.CR2_NO_OUT >= 18 && b.x >= 286 && b.x <= 322 && (b.flaggedForDivert || state.holdMetalTarget)) {
+            if (v.CR2_NO_OUT >= 18 && b.x >= 286 && b.x <= 322 && (state.programRun || b.flaggedForDivert || state.holdMetalTarget)) {
               b.diverted = true;
               b.flaggedForDivert = false;
             }
@@ -5099,6 +5137,7 @@
         ${probeRingSvg('TB2_02',  530, 312)}
       `;
       setSvgCached('machineSvg', html);
+      if (state.activeTab === 'program') setSvgCached('programMachineSvg', html);
     }
 
     // =========================================================================
@@ -5227,6 +5266,7 @@
     }
 
     function renderAll() {
+      renderProgramTab();
       const lotoEl = document.getElementById('lotoStatus');
       if (!state.disc1On && state.lotoApplied) { lotoEl.textContent = 'LOCKED OFF'; lotoEl.className = 'font-bold text-emerald-500'; }
       else if (!state.disc1On) { lotoEl.textContent = 'OFF (UNLOCKED)'; lotoEl.className = 'font-bold text-sky-500'; }
@@ -5316,7 +5356,7 @@
       renderCabinetSvg();
       if (state.activeTab === 'schematic') renderSchematicSvg();
       if (state.activeTab === 'ladder') renderLadderSvg();
-      if (state.activeTab === 'machine') renderMachineSvg();
+      if (state.activeTab === 'machine' || state.activeTab === 'program') renderMachineSvg();
       if (state.activeTab === 'hmi') renderHmiTab();
       if (state.activeTab === 'coach') renderCoachTab();
       if (state.selectedSvc === 'vfd1' && state.svcView === 'bench') renderServiceDrawer();
@@ -5324,6 +5364,7 @@
     }
 
     function loadScenario(idx) {
+      state.programRun = false; // tickets are always scored against the factory program
       state.scenarioIdx = idx;
       const sc = SCENARIOS[idx];
       state.customFaults = null;
@@ -5476,6 +5517,26 @@
       if (state.selectedSvc) renderServiceDrawer();
     }
 
+    function renderProgramTab() {
+      const run = state.programRun;
+      document.getElementById('btnRunProgram').textContent = run ? 'Stop (back to factory program)' : 'Run my program';
+      document.getElementById('programStatus').textContent = !run ? 'Not running' : (state.plcPowered ? 'RUNNING' : 'PLC has no power');
+      document.getElementById('ladderOverride').classList.toggle('hidden', !run);
+      LadderLab.refresh(run && state.plcPowered);
+    }
+
+    // Starting a program resets to a healthy Free Play panel so no ticket fault is left in it.
+    function toggleProgram() {
+      const run = !state.programRun;
+      loadScenario(0);
+      document.getElementById('scenarioSelect').value = '0';
+      state.programRun = run;
+      LadderLab.reset();
+      Object.keys(state.plcOut).forEach(k => state.plcOut[k] = false);
+      stepSimulation(50);
+      renderAll();
+    }
+
     function setTab(name) {
       state.activeTab = name;
       document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = String(b.dataset.tab === name));
@@ -5590,6 +5651,17 @@
           addLog('LOTO padlock removed from DISC1.', 'info');
         }
         renderAll();
+      });
+
+      // Program mode
+      LadderLab.mount(document.getElementById('programEditor'));
+      document.getElementById('programIo').innerHTML = [...LadderLab.INPUTS, ...LadderLab.OUTPUTS]
+        .map(([tag, addr, note]) => `<div><strong>${tag}</strong> ${addr} — ${note}</div>`).join('');
+      document.getElementById('btnRunProgram').addEventListener('click', toggleProgram);
+      document.getElementById('programExample').addEventListener('change', e => {
+        const name = e.target.value;
+        e.target.value = '';
+        if (name && confirm('Replace your current rungs with this example?')) LadderLab.loadExample(name);
       });
 
       // Tabs
